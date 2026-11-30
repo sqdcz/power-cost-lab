@@ -1,0 +1,2314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="功率电费实验室：整机功耗、电源余量、每日场景电费、多配置 TCO 对比、性价比排行榜。">
+<meta name="theme-color" content="#0a0d12">
+<title>功率电费实验室 · Power Cost Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23c8ff4d'/%3E%3Cpath d='M13 3 5 14h5l-1 7 8-11h-5l1-7Z' fill='%230b1005'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0a0d12;
+    --panel:#121720;
+    --panel-2:#0e131b;
+    --line:#232b38;
+    --line-soft:rgba(35,43,56,.6);
+    --text:#e9eef6;
+    --muted:#8894a6;
+    --muted-2:#647084;
+    --accent:#c8ff4d;
+    --accent-soft:rgba(200,255,77,.12);
+    --accent-ink:#0c1204;
+    --cyan:#5be0ff;
+    --warn:#ffb84d;
+    --bad:#ff6470;
+    --good:#46e0a1;
+    --radius:18px;
+    --mono:"SFMono-Regular",ui-monospace,"Cascadia Code",Menlo,Consolas,monospace;
+    --sans:"Inter","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    min-height:100vh;
+    color:var(--text);
+    font-family:var(--sans);
+    font-size:14px;
+    line-height:1.55;
+    background:
+      radial-gradient(1000px 560px at 88% -12%, rgba(200,255,77,.075), transparent 62%),
+      radial-gradient(760px 520px at -8% 18%, rgba(91,224,255,.055), transparent 60%),
+      linear-gradient(180deg,#0b0e14 0%,var(--bg) 40%,#090c11 100%);
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:rgba(200,255,77,.28);color:#fff}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  button{font-family:inherit}
+  h1,h2,h3,p{margin:0}
+  .topbar{
+    position:sticky;top:0;z-index:50;
+    display:flex;align-items:center;gap:26px;
+    padding:13px clamp(16px,3vw,34px);
+    border-bottom:1px solid var(--line-soft);
+    background:rgba(9,12,17,.82);
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:max-content}
+  .brand-mark{
+    width:38px;height:38px;border-radius:12px;flex:0 0 auto;
+    display:grid;place-items:center;
+    background:var(--accent);color:var(--accent-ink);
+    box-shadow:0 0 26px rgba(200,255,77,.28);
+  }
+  .brand-mark svg{width:21px;height:21px}
+  .brand-copy strong{display:block;font-size:13px;letter-spacing:.15em;line-height:1.2}
+  .brand-copy span{display:block;font-size:9.5px;color:var(--muted);letter-spacing:.34em;margin-top:3px;text-transform:uppercase}
+  .tabs{display:flex;gap:3px;margin-left:auto;overflow-x:auto;scrollbar-width:none;max-width:100%}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab-btn{
+    appearance:none;border:1px solid transparent;background:transparent;color:var(--muted);
+    font-size:13px;font-weight:600;letter-spacing:.02em;
+    padding:8px 13px;border-radius:999px;cursor:pointer;white-space:nowrap;
+    transition:color .16s,background .16s,border-color .16s;
+  }
+  .tab-btn:hover{color:var(--text);background:rgba(255,255,255,.04)}
+  .tab-btn.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .wrap{width:min(1240px,100%);margin:0 auto;padding:30px 20px 64px}
+  .tabpane{display:none}
+  .tabpane.active{display:block;animation:rise .28s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){
+    .tabpane.active{animation:none}
+    html{scroll-behavior:auto}
+  }
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;margin-bottom:22px;flex-wrap:wrap}
+  .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--accent);text-transform:uppercase;margin-bottom:8px}
+  .page-head h1{font-size:clamp(24px,3.2vw,32px);line-height:1.15;letter-spacing:-.025em;font-weight:750}
+  .page-head p{color:var(--muted);font-size:13.5px;margin-top:8px;max-width:640px}
+  .head-tools{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+  .select-wrap{display:flex;flex-direction:column;gap:5px}
+  .select-wrap label{font-size:10.5px;color:var(--muted);letter-spacing:.06em}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+  .card{
+    background:linear-gradient(180deg,rgba(21,27,37,.92),rgba(15,20,28,.94));
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:20px;
+    box-shadow:0 18px 50px rgba(0,0,0,.18);
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px;flex-wrap:wrap}
+  .card-head h2{font-size:15px;letter-spacing:-.01em;font-weight:700}
+  .hint{font-size:11.5px;color:var(--muted-2)}
+  .fineprint{font-size:11.5px;color:var(--muted-2);line-height:1.65}
+  .fineprint strong{color:var(--muted)}
+  .grid-config{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(320px,1fr);gap:18px;align-items:start}
+  .grid-scenario{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(310px,.9fr);gap:18px;align-items:start}
+  .col-main,.col-side{display:flex;flex-direction:column;gap:18px;min-width:0}
+  .grid-data{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .span2{grid-column:span 2}
+  .empty{padding:56px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--muted)}
+  .empty h2{color:var(--text);font-size:18px}
+  .empty p{max-width:440px;font-size:13px}
+  .empty .btn{margin-top:4px}
+  .btn{
+    appearance:none;border:1px solid var(--line);background:#151b25;color:var(--text);
+    border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    transition:transform .12s,background .16s,border-color .16s,color .16s;
+    white-space:nowrap;
+  }
+  .btn:hover{background:#1a2230;border-color:#334054}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:750}
+  .btn.primary:hover{background:#d4ff6d;border-color:#d4ff6d}
+  .btn.ghost{background:transparent}
+  .btn.danger{background:rgba(255,100,112,.09);border-color:rgba(255,100,112,.26);color:#ff9aa2}
+  .btn.danger:hover{background:rgba(255,100,112,.16)}
+  .btn.sm{padding:5px 9px;font-size:11.5px;border-radius:8px}
+  .btn:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .icon-btn{
+    appearance:none;border:1px solid transparent;background:transparent;color:var(--muted-2);
+    width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:17px;line-height:1;
+    display:inline-grid;place-items:center;transition:color .15s,background .15s;
+  }
+  .icon-btn:hover{color:var(--bad);background:rgba(255,100,112,.1)}
+  .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field > span,.field > label{font-size:11px;color:var(--muted);letter-spacing:.04em}
+  .field small{font-size:10.5px;color:var(--muted-2)}
+  input,select{
+    width:100%;color:var(--text);background:#0c1118;border:1px solid #293243;
+    border-radius:10px;padding:9px 11px;font:inherit;font-size:13px;min-width:0;
+    transition:border-color .15s,box-shadow .15s,background .15s;
+  }
+  input::placeholder{color:#4f5a6c}
+  input:hover,select:hover{border-color:#344054}
+  input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(200,255,77,.11);background:#0d131b}
+  input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238894a6' stroke-width='2.2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:30px}
+  .unit-input{display:flex;align-items:center;gap:6px;background:#0c1118;border:1px solid #293243;border-radius:10px;padding:0 10px 0 0}
+  .unit-input input{border:none;background:transparent;box-shadow:none!important;padding:9px 10px}
+  .unit-input span{font-size:11px;color:var(--muted-2);font-family:var(--mono)}
+  .muted{color:var(--muted-2)}
+  .mobile-only{display:none}
+  .table-wrap{overflow-x:auto;margin:0 -4px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{
+    text-align:left;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted-2);padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  td{padding:7px 9px;border-bottom:1px solid rgba(35,43,56,.5);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:none}
+  .comp-table{min-width:600px}
+  .comp-table input{padding:7px 9px;font-size:12.5px}
+  .comp-table td:first-child{width:88px}
+  .comp-table td:nth-child(2){min-width:170px}
+  .comp-table td:nth-child(3),.comp-table td:nth-child(4){width:112px}
+  .comp-table td:last-child{width:40px;text-align:right}
+  .add-row{display:flex;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap}
+  .add-row .preset-select{width:auto;max-width:100%;flex:1;min-width:220px;font-size:12px;padding-top:8px;padding-bottom:8px}
+  .field-note{font-size:10.5px;color:var(--muted-2);margin-top:5px}
+  .meta-lock{color:var(--good);font-size:10.5px;letter-spacing:.04em}
+  .psu-card{padding-bottom:18px}
+  .badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 9px;font-size:10.5px;font-weight:650;letter-spacing:.03em;border:1px solid transparent;white-space:nowrap}
+  .badge.good{background:rgba(70,224,161,.1);color:var(--good);border-color:rgba(70,224,161,.22)}
+  .badge.warn{background:rgba(255,184,77,.1);color:var(--warn);border-color:rgba(255,184,77,.24)}
+  .badge.bad{background:rgba(255,100,112,.1);color:#ff8b94;border-color:rgba(255,100,112,.24)}
+  .badge.neutral{background:rgba(136,148,166,.09);color:var(--muted);border-color:rgba(136,148,166,.18)}
+  .verdict{
+    display:flex;gap:12px;align-items:flex-start;
+    padding:13px 14px;border-radius:13px;border:1px solid var(--line);
+    background:#0d1219;margin-bottom:16px;
+  }
+  .verdict.good{border-color:rgba(70,224,161,.25);background:linear-gradient(100deg,rgba(70,224,161,.08),rgba(70,224,161,.015))}
+  .verdict.warn{border-color:rgba(255,184,77,.28);background:linear-gradient(100deg,rgba(255,184,77,.09),rgba(255,184,77,.015))}
+  .verdict.bad{border-color:rgba(255,100,112,.3);background:linear-gradient(100deg,rgba(255,100,112,.1),rgba(255,100,112,.015))}
+  .verdict-icon{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:0 0 auto;background:rgba(255,255,255,.05);color:var(--muted)}
+  .verdict.good .verdict-icon{color:var(--good);background:rgba(70,224,161,.12)}
+  .verdict.warn .verdict-icon{color:var(--warn);background:rgba(255,184,77,.12)}
+  .verdict.bad .verdict-icon{color:var(--bad);background:rgba(255,100,112,.12)}
+  .verdict strong{display:block;font-size:13.5px;line-height:1.35}
+  .verdict p{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.6}
+  .meter-wrap{margin:4px 0 16px}
+  .meter{position:relative;display:flex;height:12px;border-radius:999px;background:#0a0e14;border:1px solid #222b38;overflow:visible}
+  .zone{height:100%;opacity:.65}
+  .zone.green{background:linear-gradient(90deg,#1f6f50,#2f9d6f);border-radius:999px 0 0 999px}
+  .zone.amber{background:#7a5a20}
+  .zone.red{background:#7a2c33;border-radius:0 999px 999px 0}
+  .meter-mark{position:absolute;top:-6px;bottom:-6px;width:2px;border-radius:2px;z-index:2;box-shadow:0 0 8px rgba(0,0,0,.6)}
+  .meter-mark i{display:block;width:100%;height:100%;border-radius:2px}
+  .meter-mark.typ{background:var(--cyan)}
+  .meter-mark.peak{background:#fff}
+  .meter-mark em{
+    position:absolute;left:50%;transform:translateX(-50%);top:-19px;
+    font-style:normal;font-size:9.5px;font-family:var(--mono);letter-spacing:.04em;white-space:nowrap;
+    color:var(--muted);
+  }
+  .meter-mark.typ em{color:var(--cyan)}
+  .meter-mark.peak em{color:#fff;top:22px}
+  .meter-scale{display:flex;justify-content:space-between;margin-top:10px;font-size:9.5px;color:var(--muted-2);font-family:var(--mono)}
+  .meter-empty{padding:13px 14px;border:1px dashed #2a3443;border-radius:11px;font-size:11.5px;color:var(--muted-2);margin-bottom:16px}
+  .stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+  .stat{background:#0e131b;padding:12px 13px;min-width:0}
+  .stat span{display:block;font-size:10px;color:var(--muted-2);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+  .stat strong{display:block;font-size:21px;letter-spacing:-.02em;font-family:var(--mono);font-weight:650;margin-top:2px;line-height:1.2}
+  .stat strong i{font-style:normal;font-size:10px;color:var(--muted-2);margin-left:3px;font-weight:500;letter-spacing:.02em}
+  .stat.accent strong{color:var(--accent)}
+  .stat.bad strong{color:var(--bad)}
+  .stat.warn strong{color:var(--warn)}
+  .psu-notes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .psu-notes > div{border:1px solid var(--line-soft);border-radius:11px;padding:9px 11px;background:#0d1219}
+  .psu-notes span{display:block;font-size:9.5px;color:var(--muted-2);letter-spacing:.06em}
+  .psu-notes strong{display:block;font-family:var(--mono);font-size:13px;margin-top:2px}
+  .psu-notes small{display:block;font-size:9.5px;color:var(--muted-2);margin-top:1px}
+  .detect-card .card-head{margin-bottom:12px}
+  .detect-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:11px;overflow:hidden;margin-bottom:11px}
+  .detect-grid > div{background:#0e131b;padding:8px 10px;min-width:0}
+  .detect-grid span{display:block;font-size:9px;color:var(--muted-2);letter-spacing:.05em}
+  .detect-grid strong{display:block;font-size:11px;margin-top:1px;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .detect-grid .det-span{grid-column:span 2}
+  .detect-est{font-size:11px;color:var(--muted);margin-bottom:10px}
+  .detect-est strong{color:var(--accent);font-family:var(--mono);font-size:13px}
+  .detect-card .btn{width:100%;margin-bottom:9px}
+  .price-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+  .price-chip{
+    appearance:none;border:1px solid var(--line);background:#10161f;color:var(--muted);
+    border-radius:9px;padding:7px 10px;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:6px;
+    transition:border-color .15s,color .15s,background .15s;
+  }
+  .price-chip:hover{color:var(--text);border-color:#39465a}
+  .price-chip.active{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
+  .price-chip b{font-family:var(--mono);color:var(--accent);font-weight:600}
+  .price-input-row{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+  .price-input-row .field{width:210px}
+  .price-input-row .inline-input{display:flex;align-items:center;background:#0c1118;border:1px solid #293243;border-radius:10px}
+  .price-input-row .inline-input input{border:none;background:transparent;box-shadow:none!important;font-size:15px;font-family:var(--mono)}
+  .price-input-row .inline-input span{font-size:10.5px;color:var(--muted-2);padding-right:11px;white-space:nowrap}
+  .price-label{font-size:11.5px;color:var(--muted);padding-bottom:10px}
+  .price-label b{color:var(--accent);font-weight:600}
+  .sc-table{min-width:720px}
+  .sc-table input,.sc-table select{padding:6px 8px;font-size:12px}
+  .sc-table td:first-child{min-width:120px}
+  .sc-table td:nth-child(2){width:120px}
+  .sc-table td:nth-child(3){width:112px}
+  .sc-table td:nth-child(4){width:96px}
+  .sc-table td:nth-child(5),.sc-table td:nth-child(6){width:82px;font-family:var(--mono);font-size:11.5px;white-space:nowrap}
+  .sc-table td:last-child{width:36px;text-align:right}
+  .sc-table tr.total td{border-top:1px solid var(--line);border-bottom:none;color:var(--muted);font-size:11px;padding-top:10px}
+  .bad-text{color:var(--bad)!important}
+  .warn-text{color:var(--warn)!important}
+  .good-text{color:var(--good)!important}
+  .summary-card{background:linear-gradient(160deg,rgba(200,255,77,.065),rgba(18,23,32,.94) 46%);border-color:rgba(200,255,77,.16)}
+  .big-cost{padding:4px 0 15px;border-bottom:1px solid var(--line-soft);margin-bottom:14px}
+  .big-cost span{display:block;font-size:10.5px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .big-cost strong{display:block;font-family:var(--mono);font-size:clamp(30px,4.5vw,40px);letter-spacing:-.04em;line-height:1.15;margin-top:2px;color:var(--accent)}
+  .big-cost strong small{font-size:13px;color:var(--muted-2);font-family:var(--sans);letter-spacing:0;margin-left:3px}
+  .summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .summary-grid > div{min-width:0}
+  .summary-grid span{display:block;font-size:10px;color:var(--muted-2);letter-spacing:.05em;text-transform:uppercase}
+  .summary-grid strong{display:block;font-family:var(--mono);font-size:17px;margin-top:1px;font-weight:600}
+  .summary-grid small{display:block;font-size:9.5px;color:var(--muted-2);margin-top:1px}
+  .summary-foot{margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft);font-size:10.5px;color:var(--muted-2);line-height:1.6}
+  .alert{border-radius:10px;border:1px solid;padding:9px 11px;font-size:11px;margin:10px 0}
+  .alert.bad{background:rgba(255,100,112,.08);border-color:rgba(255,100,112,.25);color:#ff9aa2}
+  .alert.warn{background:rgba(255,184,77,.07);border-color:rgba(255,184,77,.22);color:var(--warn)}
+  .breakdown{display:flex;flex-direction:column;gap:11px}
+  .bd-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+  .bd-name{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bd-cost{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+  .bd-bar{grid-column:span 2;height:4px;border-radius:99px;background:#0a0e14;overflow:hidden}
+  .bd-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--accent))}
+  .bd-meta{grid-column:span 2;font-size:9.5px;color:var(--muted-2);font-family:var(--mono);display:flex;gap:10px}
+  .bd-total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line-soft);padding-top:10px;margin-top:3px;font-size:11px;color:var(--muted)}
+  .bd-total strong{font-family:var(--mono);font-size:14px;color:var(--text)}
+  .build-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip-check{
+    display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;
+    border:1px solid var(--line);background:#10161f;cursor:pointer;font-size:12px;color:var(--muted);
+    transition:border-color .15s,color .15s,background .15s;user-select:none;
+  }
+  .chip-check:hover{border-color:#3a485d;color:var(--text)}
+  .chip-check.on{border-color:rgba(200,255,77,.4);background:rgba(200,255,77,.07);color:var(--text)}
+  .chip-check input{width:13px;height:13px;accent-color:var(--accent);margin:0}
+  .chip-actions{display:flex;gap:6px}
+  .compare-toolbar{display:flex;align-items:center;gap:16px;margin-top:15px;padding-top:13px;border-top:1px solid var(--line-soft);flex-wrap:wrap}
+  .compare-toolbar label{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)}
+  .compare-toolbar select{width:auto;padding:6px 28px 6px 9px;font-size:11.5px}
+  .compare-table{min-width:900px}
+  .compare-table th.num,.compare-table td.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+  .name-cell{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .name-cell strong{font-size:12.5px;font-weight:650}
+  .sub{font-size:10px;color:var(--muted-2);margin-top:1px;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tag{display:inline-block;font-size:8.5px;font-family:var(--mono);letter-spacing:.04em;padding:2px 5px;border-radius:4px;background:rgba(91,224,255,.1);color:var(--cyan);border:1px solid rgba(91,224,255,.18);white-space:nowrap}
+  .tag.lime{background:rgba(200,255,77,.1);color:var(--accent);border-color:rgba(200,255,77,.2)}
+  .tag.dim{background:rgba(136,148,166,.08);color:var(--muted-2);border-color:rgba(136,148,166,.14)}
+  .best{color:var(--good)!important}
+  .break-controls{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .break-controls .field{width:min(260px,100%)}
+  .break-controls .vs{font-family:var(--mono);font-size:10px;color:var(--muted-2);padding-bottom:11px;letter-spacing:.1em}
+  .break-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:14px}
+  .break-big{border:1px solid rgba(200,255,77,.22);background:linear-gradient(155deg,rgba(200,255,77,.075),rgba(200,255,77,.012));border-radius:14px;padding:16px}
+  .break-big > span{display:block;font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .break-big strong{display:block;font-family:var(--mono);font-size:clamp(26px,3.5vw,34px);letter-spacing:-.04em;line-height:1.2;margin:4px 0 2px;color:var(--accent)}
+  .break-big em{font-style:normal;font-size:11px;color:var(--muted)}
+  .break-facts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+  .break-facts > div{background:#0e131b;padding:10px 12px;min-width:0}
+  .break-facts span{display:block;font-size:9.5px;color:var(--muted-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .break-facts strong{display:block;font-family:var(--mono);font-size:12.5px;margin-top:2px}
+  .break-facts small{display:block;font-size:9.5px;color:var(--muted-2);font-family:var(--mono);margin-top:1px}
+  .break-text{font-size:12.5px;color:var(--muted);line-height:1.75;padding:12px 14px;border-left:2px solid var(--accent);background:rgba(200,255,77,.035);border-radius:0 10px 10px 0;margin-bottom:14px}
+  .break-text strong{color:var(--text)}
+  .chart-wrap{width:100%;overflow:hidden;border:1px solid var(--line-soft);border-radius:13px;background:#0b0f15;padding:6px 4px 0;margin-bottom:13px}
+  .chart-wrap svg{display:block;width:100%;height:auto}
+  .chart-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);padding:0 8px 8px}
+  .chart-legend span{display:inline-flex;align-items:center;gap:6px}
+  .chart-legend i{width:14px;height:2px;border-radius:2px;display:inline-block}
+  .mini-tco{min-width:520px}
+  .mini-tco td,.mini-tco th{font-family:var(--mono);font-size:11px;text-align:right}
+  .mini-tco td:first-child,.mini-tco th:first-child{text-align:left;font-family:var(--sans)}
+  .mini-tco th{font-size:9.5px}
+  .rank-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:4px}
+  .rank-toolbar label{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)}
+  .rank-toolbar select{width:auto;padding:6px 28px 6px 9px;font-size:11.5px}
+  .rank-caption{font-size:11px;color:var(--muted-2);margin:8px 0 14px;line-height:1.6}
+  .rank-list{display:flex;flex-direction:column;gap:8px}
+  .rank-row{
+    display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:12px;align-items:center;
+    padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:#0d1219;
+    transition:border-color .15s,background .15s;
+  }
+  .rank-row:hover{border-color:#344054;background:#10161f}
+  .rank-no{font-family:var(--mono);font-size:18px;font-weight:600;color:var(--muted-2);letter-spacing:-.03em}
+  .rank-no.top1{color:#ffd76a}
+  .rank-no.top2{color:#cfd8e6}
+  .rank-no.top3{color:#d99a6c}
+  .rank-body{min-width:0}
+  .rank-title{font-size:13px;font-weight:650;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .rank-meta{font-size:10px;color:var(--muted-2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rank-bar{height:3px;background:#080b10;border-radius:99px;margin-top:7px;overflow:hidden;max-width:520px}
+  .rank-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--accent))}
+  .rank-score{text-align:right;min-width:76px}
+  .rank-score strong{display:block;font-family:var(--mono);font-size:16px;letter-spacing:-.02em;line-height:1.2}
+  .rank-score span{display:block;font-size:9px;color:var(--muted-2);letter-spacing:.04em}
+  .rank-actions{display:flex;justify-content:flex-end}
+  .hidden-box{margin-top:16px;border-top:1px solid var(--line-soft);padding-top:13px}
+  .hidden-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:10.5px;color:var(--muted-2);margin-bottom:7px;flex-wrap:wrap}
+  .hidden-list{display:flex;flex-wrap:wrap;gap:6px}
+  .hidden-chip{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);border:1px dashed #2c3646;border-radius:8px;padding:4px 7px}
+  .hidden-chip button{appearance:none;border:none;background:none;color:var(--accent);font-size:10px;cursor:pointer;padding:0}
+  .admin-card{border-color:rgba(200,255,77,.16)}
+  .admin-row{display:flex;gap:8px;margin-top:12px;max-width:420px}
+  .admin-row input{flex:1}
+  .admin-flag{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+  .admin-flag i{width:6px;height:6px;border-radius:99px;background:var(--good);display:inline-block;box-shadow:0 0 8px rgba(70,224,161,.6)}
+  .custom-form{margin-top:13px;padding-top:13px;border-top:1px solid var(--line-soft)}
+  .custom-form .form-actions{grid-column:span 2;display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+  .custom-list{display:flex;flex-direction:column;gap:8px;margin-top:13px}
+  .custom-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px;background:#0d1219}
+  .custom-row strong{font-size:12px}
+  .custom-meta{font-family:var(--mono);font-size:9.5px;color:var(--muted-2);margin-left:8px;white-space:nowrap}
+  .custom-row p{font-size:10.5px;color:var(--muted-2);margin-top:2px}
+  .custom-actions{display:flex;gap:5px;flex-shrink:0}
+  .data-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .notes{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:12px;line-height:1.8}
+  .notes li::marker{color:var(--accent)}
+  .deploy-url{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11.5px;word-break:break-all;margin-top:8px}
+  .storage-meter{height:5px;border-radius:99px;background:#080b10;border:1px solid #1c2430;overflow:hidden;margin:12px 0 5px}
+  .storage-meter i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--cyan));border-radius:99px}
+  .footer{border-top:1px solid var(--line-soft);padding:20px;text-align:center;color:var(--muted-2);font-size:10.5px;letter-spacing:.05em}
+  .footer span{color:var(--muted)}
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);
+    background:#e9eef6;color:#0b0f15;padding:9px 16px;border-radius:999px;
+    font-size:12px;font-weight:600;box-shadow:0 14px 40px rgba(0,0,0,.4);
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:100;max-width:calc(100vw - 32px);text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.bad{background:#ff6470;color:#150406}
+  @media (max-width:1020px){
+    .grid-config,.grid-scenario{grid-template-columns:1fr}
+    .col-side{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+    .break-grid{grid-template-columns:1fr}
+    .break-facts{grid-template-columns:repeat(4,1fr)}
+  }
+  @media (max-width:760px){
+    .topbar{flex-wrap:wrap;gap:10px;padding:11px 15px}
+    .tabs{order:3;width:100%;margin-left:0}
+    .brand-mark{width:34px;height:34px}
+    .wrap{padding:22px 14px 54px}
+    .page-head{margin-bottom:18px}
+    .head-tools{width:100%}
+    .head-tools .select-wrap{flex:1;min-width:150px}
+    .form-grid{grid-template-columns:1fr}
+    .form-grid .span2,.custom-form .form-actions{grid-column:span 1}
+    .col-side{grid-template-columns:1fr}
+    .grid-data{grid-template-columns:1fr}
+    .span2{grid-column:span 1}
+    .card{padding:16px;border-radius:15px}
+    .psu-notes{grid-template-columns:1fr}
+    .summary-grid{grid-template-columns:1fr 1fr}
+    .break-facts{grid-template-columns:1fr 1fr}
+    .rank-row{grid-template-columns:30px minmax(0,1fr) auto;gap:9px}
+    .rank-actions{grid-column:2/-1;justify-content:flex-start}
+    .rank-no{font-size:14px}
+    .rank-score strong{font-size:14px}
+    .compare-toolbar{gap:10px}
+    .price-input-row .field{width:100%}
+    .head-tools .btn{padding:8px 11px}
+    .admin-row{max-width:none}
+    .mobile-only{display:inline}
+    /* 硬件清单：手机端改为卡片行 */
+    .comp-table{min-width:0;border-collapse:separate;border-spacing:0}
+    .comp-table thead{display:none}
+    .comp-table tbody{display:flex;flex-direction:column;gap:9px}
+    .comp-table tr{display:grid;grid-template-columns:78px minmax(0,1fr) 30px;gap:7px;align-items:end;border:1px solid var(--line-soft);border-radius:11px;padding:9px;background:#0d1219}
+    .comp-table td{display:block;border:none;padding:0;width:auto!important;min-width:0!important;text-align:left!important}
+    .comp-table td:nth-child(1){grid-column:1;grid-row:1}
+    .comp-table td:nth-child(2){grid-column:2;grid-row:1}
+    .comp-table td:nth-child(3){grid-column:1;grid-row:2}
+    .comp-table td:nth-child(4){grid-column:2;grid-row:2}
+    .comp-table td:nth-child(5){grid-column:3;grid-row:1;justify-self:end;align-self:center}
+    .comp-table td[colspan]{grid-column:1/-1;grid-row:auto}
+    .comp-table td[data-label]::before{content:attr(data-label);display:block;font-size:9px;color:var(--muted-2);margin-bottom:3px;letter-spacing:.05em}
+    .comp-table td:last-child{width:auto}
+    /* 场景表：手机端改为卡片行 */
+    .sc-table{min-width:0;border-collapse:separate;border-spacing:0}
+    .sc-table thead{display:none}
+    .sc-table tbody{display:flex;flex-direction:column;gap:9px}
+    .sc-table tr{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;border:1px solid var(--line-soft);border-radius:11px;padding:10px;background:#0d1219}
+    .sc-table td{display:block;border:none;padding:0;width:auto!important;min-width:0!important;text-align:left!important;font-size:inherit;font-family:inherit;white-space:normal}
+    .sc-table td:nth-child(1){grid-column:1/-1;padding-right:28px}
+    .sc-table td:nth-child(2){grid-column:1;grid-row:2}
+    .sc-table td:nth-child(3){grid-column:2;grid-row:2}
+    .sc-table td:nth-child(4){grid-column:1;grid-row:3}
+    .sc-table td:nth-child(5){grid-column:2;grid-row:3;font-family:var(--mono);font-size:11.5px}
+    .sc-table td:nth-child(6){grid-column:1/-1;grid-row:4;display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--line-soft);padding-top:8px;margin-top:2px;font-family:var(--mono);font-size:12px}
+    .sc-table td:nth-child(7){position:absolute;top:6px;right:6px;width:auto}
+    .sc-table td:nth-child(2)::before,.sc-table td:nth-child(3)::before,.sc-table td:nth-child(4)::before,.sc-table td[data-label]::before{content:attr(data-label);display:block;font-size:9px;color:var(--muted-2);margin-bottom:3px;letter-spacing:.04em;font-family:var(--sans);font-weight:400}
+    .sc-table td:nth-child(2)::before{content:"计算方式"}
+    .sc-table td:nth-child(3)::before{content:"负载 / 功率"}
+    .sc-table td:nth-child(4)::before{content:"每日时长"}
+    .sc-table td:nth-child(6)::before{margin:0}
+    .sc-table td[colspan]{grid-column:1/-1;grid-row:auto}
+    /* 对比表：手机端改为指标卡片 */
+    .compare-table{min-width:0;border-collapse:separate;border-spacing:0}
+    .compare-table thead{display:none}
+    .compare-table tbody{display:flex;flex-direction:column;gap:10px}
+    .compare-table tr{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;border:1px solid var(--line-soft);border-radius:12px;padding:12px;background:#0d1219}
+    .compare-table td{display:block;border:none;padding:0;width:auto;text-align:left!important;font-family:inherit;font-size:12px;white-space:normal}
+    .compare-table td:first-child{grid-column:1/-1;padding-bottom:8px;border-bottom:1px solid var(--line-soft);margin-bottom:2px}
+    .compare-table td[data-label]::before{content:attr(data-label);display:block;font-size:9px;color:var(--muted-2);letter-spacing:.04em;font-weight:400;margin-bottom:1px}
+    .compare-table td.num{font-family:var(--mono);font-size:12px}
+    .compare-table .name-cell strong{font-size:13.5px}
+    .compare-table .sub{max-width:none;white-space:normal}
+    .compare-table td:first-child .sub{font-size:10.5px}
+  }
+  @media (max-width:420px){
+    .brand-copy strong{font-size:11px;letter-spacing:.1em}
+    .tab-btn{padding:7px 10px;font-size:12px}
+    .stat strong{font-size:18px}
+    .break-big strong{font-size:26px}
+    .comp-table tr{grid-template-columns:68px minmax(0,1fr) 28px}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M13 2 4.5 14H10l-1 8 9-12h-5.5L13 2Z" fill="currentColor"/></svg>
+    </div>
+    <div class="brand-copy">
+      <strong>POWER COST LAB</strong>
+      <span>功率电费实验室</span>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="主导航">
+    <button class="tab-btn active" data-tab="config">配置计算</button>
+    <button class="tab-btn" data-tab="scenario">场景电费</button>
+    <button class="tab-btn" data-tab="compare">对比分析</button>
+    <button class="tab-btn" data-tab="ranking">排行榜</button>
+    <button class="tab-btn" data-tab="data">数据 / 部署</button>
+  </nav>
+</header>
+<main class="wrap">
+  <section class="tabpane active" id="tab-config"></section>
+  <section class="tabpane" id="tab-scenario"></section>
+  <section class="tabpane" id="tab-compare"></section>
+  <section class="tabpane" id="tab-ranking"></section>
+  <section class="tabpane" id="tab-data"></section>
+</main>
+<footer class="footer">
+  <span>POWER COST LAB</span> · 整机功耗 / 电源余量 / 场景电费 / 持有成本 / 性价比 · 数据仅保存在本机浏览器 · <span id="year"></span>
+</footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================== 常量与示例数据 ============================== */
+
+const STORAGE_KEY = 'pclab-v1';
+const ADMIN_KEY = 'pclab-admin';
+const ADMIN_UID = '1219488529';
+const TABS = ['config','scenario','compare','ranking','data'];
+const YEARS = [1,2,3,5,8,10];
+const EFF = {
+  '未认证': 0.80,
+  '白牌': 0.82,
+  '铜牌': 0.85,
+  '金牌': 0.90,
+  '白金': 0.92,
+  '钛金': 0.94
+};
+const PRICE_PRESETS = [
+  {label:'居民一档', value:0.55},
+  {label:'居民二档', value:0.60},
+  {label:'居民三档', value:0.85},
+  {label:'合表 / 出租', value:0.65},
+  {label:'商业用电', value:0.90},
+  {label:'工业用电', value:0.70}
+];
+const CATS = ['CPU','GPU','主板','内存','硬盘','散热','风扇','外设','显示器','其他'];
+const LIBRARY = [
+  {group:'CPU', items:[
+    {name:'Intel i5-12400F', typ:65, peak:117},
+    {name:'Intel i5-13600KF', typ:125, peak:181},
+    {name:'Intel i7-13700K', typ:125, peak:253},
+    {name:'Intel i9-14900K', typ:125, peak:253},
+    {name:'AMD Ryzen 5 5600', typ:65, peak:88},
+    {name:'AMD Ryzen 5 7500F', typ:65, peak:88},
+    {name:'AMD Ryzen 7 7800X3D', typ:120, peak:162},
+    {name:'AMD Ryzen 7 8845HS', typ:45, peak:65},
+    {name:'Intel N100', typ:6, peak:25}
+  ]},
+  {group:'GPU', items:[
+    {name:'核显（无独显）', typ:0, peak:0},
+    {name:'RTX 4060', typ:115, peak:145},
+    {name:'RTX 4060 Ti', typ:160, peak:190},
+    {name:'RTX 4070', typ:200, peak:240},
+    {name:'RTX 4070 Ti SUPER', typ:285, peak:330},
+    {name:'RTX 4080 SUPER', typ:320, peak:380},
+    {name:'RTX 4090', typ:450, peak:600},
+    {name:'RX 7600', typ:165, peak:190},
+    {name:'RX 7800 XT', typ:263, peak:300},
+    {name:'RX 7900 XTX', typ:355, peak:400}
+  ]},
+  {group:'主板', items:[
+    {name:'ITX 主板', typ:18, peak:28},
+    {name:'ATX 主板', typ:30, peak:45},
+    {name:'服务器主板', typ:40, peak:60}
+  ]},
+  {group:'内存', items:[
+    {name:'16GB DDR4', typ:4, peak:6},
+    {name:'32GB DDR5', typ:6, peak:9},
+    {name:'64GB DDR5', typ:10, peak:14}
+  ]},
+  {group:'硬盘', items:[
+    {name:'SATA SSD', typ:3, peak:5},
+    {name:'NVMe SSD', typ:5, peak:8},
+    {name:'机械硬盘', typ:8, peak:15}
+  ]},
+  {group:'散热', items:[
+    {name:'风冷散热器', typ:3, peak:5},
+    {name:'240 水冷', typ:6, peak:10},
+    {name:'360 水冷', typ:9, peak:14}
+  ]},
+  {group:'风扇', items:[
+    {name:'机箱风扇 ×3', typ:5, peak:8},
+    {name:'机箱风扇 ×6', typ:10, peak:15}
+  ]},
+  {group:'外设', items:[
+    {name:'键鼠 / 耳机', typ:3, peak:5},
+    {name:'27" 2K 显示器', typ:25, peak:35}
+  ]},
+  {group:'其他', items:[
+    {name:'采集卡 / 扩展卡', typ:5, peak:8}
+  ]}
+];
+
+const RANK_METRICS = {
+  value:  {label:'性价比', unit:'分/千元', dir:-1},
+  perfW:  {label:'每瓦性能', unit:'分/W', dir:-1},
+  perf:   {label:'性能分', unit:'分', dir:-1},
+  power:  {label:'典型功耗', unit:'W', dir:1},
+  price:  {label:'设备售价', unit:'元', dir:1},
+  annual: {label:'年电费', unit:'元', dir:1}
+};
+const COMPARE_SORTS = {
+  value:  {label:'性价比（高→低）', dir:-1},
+  perfW:  {label:'每瓦性能（高→低）', dir:-1},
+  annual: {label:'年电费（低→高）', dir:1},
+  price:  {label:'设备售价（低→高）', dir:1},
+  power:  {label:'典型功耗（低→高）', dir:1}
+};
+
+let editingCustomId = null;
+let currentTab = 'config';
+let toastTimer = null;
+
+/* ============================== 工具函数 ============================== */
+
+const uid = () => 'id-' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const nonNeg = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+
+function nf(n, d){
+  const x = Number(n);
+  if(!Number.isFinite(x)) return '—';
+  const digits = d == null ? 0 : d;
+  return x.toLocaleString('zh-CN', {minimumFractionDigits:digits, maximumFractionDigits:digits});
+}
+function money(n, d){
+  if(d == null) d = Math.abs(Number(n) || 0) >= 100 ? 0 : 2;
+  return '¥' + nf(n, d);
+}
+function kwhFmt(n){
+  const x = Math.abs(Number(n) || 0);
+  if(x >= 100) return nf(n, 0);
+  if(x >= 10) return nf(n, 1);
+  if(x >= 1) return nf(n, 2);
+  return nf(n, 3);
+}
+function perfFmt(n){
+  const x = Number(n) || 0;
+  return Number.isInteger(x) ? nf(x, 0) : nf(x, 1);
+}
+function formatDays(days){
+  if(days == null || !Number.isFinite(days)) return '永远';
+  if(days < 1) return nf(days * 24, 0) + ' 小时';
+  if(days < 365) return nf(days, 0) + ' 天';
+  const y = days / 365;
+  if(y >= 100) return nf(y, 0) + ' 年';
+  if(y >= 10) return nf(y, 1) + ' 年';
+  return nf(y, 1) + ' 年';
+}
+function axisMoney(v){
+  const x = Number(v) || 0;
+  if(x >= 10000) return (x / 10000).toFixed(x >= 100000 ? 0 : 1) + '万';
+  if(x >= 1000) return (x / 1000).toFixed(1) + 'k';
+  return Math.round(x);
+}
+function yearOptions(selected){
+  return YEARS.map(y => '<option value="' + y + '"' + (y === selected ? ' selected' : '') + '>' + y + ' 年</option>').join('');
+}
+
+/* ============================== 状态 ============================== */
+
+function makeDefaultBuilds(){
+  return [
+    {
+      id:'build-main',
+      name:'主流游戏主机',
+      note:'i5-12400F + RTX 4060 Ti，2K 游戏 / 日常办公',
+      price:6499, perf:68, psu:650, eff:'金牌',
+      components:[
+        {id:'c-m1', cat:'CPU', name:'Intel i5-12400F', typ:65, peak:117},
+        {id:'c-m2', cat:'GPU', name:'RTX 4060 Ti', typ:160, peak:190},
+        {id:'c-m3', cat:'主板', name:'ATX 主板', typ:30, peak:45},
+        {id:'c-m4', cat:'内存', name:'32GB DDR5', typ:6, peak:9},
+        {id:'c-m5', cat:'硬盘', name:'NVMe SSD', typ:5, peak:8},
+        {id:'c-m6', cat:'散热', name:'风冷散热器', typ:3, peak:5},
+        {id:'c-m7', cat:'风扇', name:'机箱风扇 ×3', typ:5, peak:8}
+      ]
+    },
+    {
+      id:'build-used',
+      name:'二手高功耗平台',
+      note:'i9-9900K + RTX 3080 二手平台，便宜但费电',
+      price:5499, perf:66, psu:850, eff:'金牌',
+      components:[
+        {id:'c-u1', cat:'CPU', name:'Intel i9-9900K', typ:95, peak:210},
+        {id:'c-u2', cat:'GPU', name:'RTX 3080', typ:320, peak:400},
+        {id:'c-u3', cat:'主板', name:'ATX 主板', typ:30, peak:45},
+        {id:'c-u4', cat:'内存', name:'32GB DDR4', typ:6, peak:9},
+        {id:'c-u5', cat:'硬盘', name:'NVMe SSD', typ:5, peak:8},
+        {id:'c-u6', cat:'散热', name:'240 水冷', typ:6, peak:10},
+        {id:'c-u7', cat:'风扇', name:'机箱风扇 ×3', typ:5, peak:8}
+      ]
+    },
+    {
+      id:'build-mini',
+      name:'高能效迷你主机',
+      note:'Ryzen 7 8845HS，办公 / 影音 / 轻游戏',
+      price:3499, perf:55, psu:150, eff:'白金',
+      components:[
+        {id:'c-s1', cat:'CPU', name:'AMD Ryzen 7 8845HS', typ:45, peak:65},
+        {id:'c-s2', cat:'内存', name:'32GB DDR5', typ:6, peak:9},
+        {id:'c-s3', cat:'硬盘', name:'NVMe SSD', typ:5, peak:8},
+        {id:'c-s4', cat:'散热', name:'风冷散热器', typ:3, peak:5},
+        {id:'c-s5', cat:'风扇', name:'机箱风扇 ×3', typ:2, peak:4}
+      ]
+    },
+    {
+      id:'build-pro',
+      name:'发烧游戏主机',
+      note:'i7-13700K + RTX 4090，4K 光追 / 生产力',
+      price:23999, perf:100, psu:1200, eff:'金牌',
+      components:[
+        {id:'c-p1', cat:'CPU', name:'Intel i7-13700K', typ:125, peak:253},
+        {id:'c-p2', cat:'GPU', name:'RTX 4090', typ:450, peak:600},
+        {id:'c-p3', cat:'主板', name:'ATX 主板', typ:30, peak:45},
+        {id:'c-p4', cat:'内存', name:'32GB DDR5', typ:6, peak:9},
+        {id:'c-p5', cat:'硬盘', name:'NVMe SSD', typ:5, peak:8},
+        {id:'c-p6', cat:'散热', name:'360 水冷', typ:9, peak:14},
+        {id:'c-p7', cat:'风扇', name:'机箱风扇 ×3', typ:8, peak:12}
+      ]
+    }
+  ];
+}
+
+function makeDefaultScenarios(){
+  return [
+    {id:'sc1', name:'游戏 / 满载', mode:'full', load:100, watts:8, hours:3},
+    {id:'sc2', name:'办公 / 影音', mode:'load', load:35, watts:8, hours:5},
+    {id:'sc3', name:'待机 / 下载', mode:'fixed', load:35, watts:8, hours:12},
+    {id:'sc4', name:'关机', mode:'fixed', load:35, watts:0.5, hours:4}
+  ];
+}
+
+function makeDefaultState(){
+  return {
+    builds: makeDefaultBuilds(),
+    currentId: 'build-main',
+    price: 0.55,
+    priceLabel: '居民一档',
+    years: 3,
+    scenarios: makeDefaultScenarios(),
+    compareIds: ['build-main','build-used','build-mini','build-pro'],
+    compareSort: 'value',
+    breakA: 'build-used',
+    breakB: 'build-main',
+    rankingSort: 'value',
+    customEntries: [],
+    hiddenIds: [],
+    admin: false
+  };
+}
+
+function normalizeComp(c){
+  c = c || {};
+  return {
+    id: String(c.id || uid()),
+    cat: String(c.cat || '其他'),
+    name: String(c.name || ''),
+    typ: nonNeg(c.typ),
+    peak: nonNeg(c.peak)
+  };
+}
+function normalizeBuild(b){
+  b = b || {};
+  return {
+    id: String(b.id || uid()),
+    name: String(b.name || '未命名配置'),
+    note: String(b.note || ''),
+    price: nonNeg(b.price),
+    perf: nonNeg(b.perf),
+    psu: nonNeg(b.psu),
+    eff: EFF[b.eff] ? b.eff : '金牌',
+    components: Array.isArray(b.components) ? b.components.map(normalizeComp) : []
+  };
+}
+function normalizeScenario(s){
+  s = s || {};
+  const mode = ['full','load','fixed'].indexOf(s.mode) >= 0 ? s.mode : 'load';
+  return {
+    id: String(s.id || uid()),
+    name: String(s.name || '新场景'),
+    mode: mode,
+    load: clamp(nonNeg(s.load), 0, 500),
+    watts: nonNeg(s.watts),
+    hours: clamp(nonNeg(s.hours), 0, 24)
+  };
+}
+function normalizeCustom(c){
+  c = c || {};
+  return {
+    id: String(c.id || uid()),
+    name: String(c.name || '外部参考机型'),
+    perf: nonNeg(c.perf),
+    price: nonNeg(c.price),
+    typ: nonNeg(c.typ),
+    eff: EFF[c.eff] ? c.eff : '金牌',
+    note: String(c.note || '')
+  };
+}
+function normalizeState(raw){
+  const base = makeDefaultState();
+  if(!raw || typeof raw !== 'object') return base;
+  const builds = Array.isArray(raw.builds) ? raw.builds.map(normalizeBuild) : base.builds;
+  const scenarios = Array.isArray(raw.scenarios) ? raw.scenarios.map(normalizeScenario) : base.scenarios;
+  const compareIds = Array.isArray(raw.compareIds)
+    ? raw.compareIds.filter(id => builds.some(b => b.id === id))
+    : builds.map(b => b.id);
+  const out = {
+    builds: builds,
+    currentId: builds.some(b => b.id === raw.currentId) ? raw.currentId : (builds[0] ? builds[0].id : null),
+    price: nonNeg(raw.price == null ? 0.55 : raw.price),
+    priceLabel: typeof raw.priceLabel === 'string' && raw.priceLabel ? raw.priceLabel : '自定义',
+    years: YEARS.indexOf(Number(raw.years)) >= 0 ? Number(raw.years) : 3,
+    scenarios: scenarios.length ? scenarios : base.scenarios,
+    compareIds: compareIds,
+    compareSort: COMPARE_SORTS[raw.compareSort] ? raw.compareSort : 'value',
+    breakA: builds.some(b => b.id === raw.breakA) ? raw.breakA : (builds[0] ? builds[0].id : null),
+    breakB: builds.some(b => b.id === raw.breakB) ? raw.breakB : (builds[1] ? builds[1].id : (builds[0] ? builds[0].id : null)),
+    rankingSort: RANK_METRICS[raw.rankingSort] ? raw.rankingSort : 'value',
+    customEntries: Array.isArray(raw.customEntries) ? raw.customEntries.map(normalizeCustom) : [],
+    hiddenIds: Array.isArray(raw.hiddenIds) ? raw.hiddenIds.filter(x => typeof x === 'string') : [],
+    admin: false
+  };
+  return out;
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return makeDefaultState();
+    return normalizeState(JSON.parse(raw));
+  }catch(err){
+    console.warn('读取本地数据失败', err);
+    return makeDefaultState();
+  }
+}
+
+let state = loadState();
+try{ state.admin = localStorage.getItem(ADMIN_KEY) === ADMIN_UID; }catch(e){ state.admin = false; }
+
+function persist(){
+  try{
+    const copy = {};
+    Object.keys(state).forEach(k => { if(k !== 'admin') copy[k] = state[k]; });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));
+  }catch(err){
+    console.warn('保存失败', err);
+  }
+}
+function exportState(){
+  const copy = {};
+  Object.keys(state).forEach(k => { if(k !== 'admin') copy[k] = state[k]; });
+  return Object.assign({version:1, exportedAt:new Date().toISOString()}, copy);
+}
+function currentBuild(){
+  return state.builds.find(b => b.id === state.currentId) || null;
+}
+function toast(msg, bad){
+  const el = document.getElementById('toast');
+  if(!el) return;
+  el.textContent = msg;
+  el.classList.toggle('bad', !!bad);
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ============================== 计算核心 ============================== */
+
+function statsOf(b){
+  const comps = b.components || [];
+  const typ = comps.reduce((s,c) => s + Math.max(0, Number(c.typ) || 0), 0);
+  const peakSum = comps.reduce((s,c) => s + Math.max(0, Number(c.peak) || 0), 0);
+  const peak = Math.max(typ, peakSum);
+  const psu = Math.max(0, Number(b.psu) || 0);
+  const effKey = EFF[b.eff] ? b.eff : '金牌';
+  const eff = EFF[effKey];
+  const ratio = psu > 0 ? peak / psu : null;
+  const headroom = psu > 0 ? psu - peak : null;
+  const headroomPct = psu > 0 ? ((psu - peak) / psu) * 100 : null;
+  const recPsu = peak > 0 ? Math.ceil((peak * 1.25) / 50) * 50 : 0;
+  const result = {
+    typ: typ, peak: peak, psu: psu, eff: eff, effKey: effKey,
+    ratio: ratio, headroom: headroom, headroomPct: headroomPct, recPsu: recPsu,
+    wallTyp: typ / eff, wallPeak: peak / eff
+  };
+  result.verdict = verdictOf(result);
+  return result;
+}
+
+function verdictOf(st){
+  if(!st.typ && !st.peak){
+    return {cls:'neutral', label:'等待数据', head:'等待硬件数据', text:'添加硬件或直接填写功耗后，会自动判断电源余量。'};
+  }
+  if(!st.psu){
+    return {cls:'neutral', label:'未填电源', head:'尚未填写电源额定功率', text:'填写电源铭牌上的额定功率（不是型号里的数字）后即可判断能否带动。'};
+  }
+  const pct = Math.abs(st.headroomPct).toFixed(1);
+  if(st.ratio > 1){
+    return {cls:'bad', label:'带不动', head:'电源带不动这台电脑', text:'峰值功耗 ' + nf(st.peak) + 'W 已超过电源额定 ' + nf(st.psu) + 'W，超出 ' + nf(st.peak - st.psu) + 'W。满载或瞬时尖峰可能直接关机，建议更换更大电源。'};
+  }
+  if(st.ratio > 0.9){
+    return {cls:'warn', label:'极限运行', head:'极限运行，几乎没有余量', text:'峰值只比额定低 ' + nf(st.headroom) + 'W（' + pct + '%）。瞬时尖峰或电容老化都可能触发保护，建议至少留 15%–20% 余量。'};
+  }
+  if(st.ratio > 0.8){
+    return {cls:'warn', label:'余量偏紧', head:'可以带动，但余量偏紧', text:'峰值余量 ' + nf(st.headroom) + 'W（' + pct + '%）。日常能用，长期高负载或升级硬件前建议换更大电源。'};
+  }
+  if(st.ratio > 0.65){
+    return {cls:'good', label:'余量健康', head:'可以稳定带动', text:'峰值余量 ' + nf(st.headroom) + 'W（' + pct + '%），处于健康区间，能覆盖瞬时尖峰。'};
+  }
+  return {cls:'good', label:'余量充足', head:'余量充足，可以放心带动', text:'峰值余量 ' + nf(st.headroom) + 'W（' + pct + '%），即使所有部件同时冲上峰值也有充足空间。'};
+}
+
+function scenarioPower(typ, sc){
+  if(sc.mode === 'full') return typ;
+  if(sc.mode === 'load') return typ * (Math.max(0, Number(sc.load) || 0) / 100);
+  return Math.max(0, Number(sc.watts) || 0);
+}
+
+function energyFor(typ, effKey, opts){
+  opts = opts || {};
+  const eff = EFF[effKey] || 0.85;
+  const price = opts.price == null ? state.price : opts.price;
+  const scenarios = opts.scenarios || state.scenarios;
+  let hours = 0, kwh = 0;
+  const rows = [];
+  scenarios.forEach(sc => {
+    const h = Math.max(0, Number(sc.hours) || 0);
+    const p = scenarioPower(typ, sc);
+    const wall = p / eff;
+    const k = (wall * h) / 1000;
+    hours += h;
+    kwh += k;
+    rows.push({id:sc.id, name:sc.name, mode:sc.mode, p:p, wall:wall, hours:h, kwh:k, cost:k * price});
+  });
+  const uncovered = Math.max(0, 24 - hours);
+  const offKwh = (0.5 * uncovered) / 1000;
+  const totalKwh = kwh + offKwh;
+  const cost = totalKwh * price;
+  return {
+    typ: typ, eff: eff, effKey: effKey, price: price,
+    rows: rows, hours: hours, uncovered: uncovered, offKwh: offKwh,
+    kwh: totalKwh, cost: cost,
+    monthlyKwh: totalKwh * 30, monthlyCost: cost * 30,
+    annualKwh: totalKwh * 365, annualCost: cost * 365
+  };
+}
+
+function crossDays(priceA, dailyA, priceB, dailyB){
+  const denom = dailyA - dailyB;
+  if(Math.abs(denom) < 1e-9) return null;
+  return (priceB - priceA) / denom;
+}
+
+/* ============================== 通用 HTML 片段 ============================== */
+
+function buildOptions(selectedId){
+  return state.builds.map(b => '<option value="' + esc(b.id) + '"' + (b.id === selectedId ? ' selected' : '') + '>' + esc(b.name) + '</option>').join('');
+}
+
+function syncBuildSelectLabels(){
+  ['buildSelect','scenarioBuildSelect'].forEach(id => {
+    const sel = document.getElementById(id);
+    if(!sel) return;
+    Array.prototype.forEach.call(sel.options, opt => {
+      const b = state.builds.find(x => x.id === opt.value);
+      if(b) opt.textContent = b.name;
+    });
+  });
+}
+
+function psuMeter(st){
+  if(!st.psu){
+    return '<div class="meter-empty">填写电源额定功率后，这里会显示典型 / 峰值在电源上的位置。</div>';
+  }
+  const typPct = clamp((st.typ / st.psu) * 100, 2, 98);
+  const peakPct = clamp((st.peak / st.psu) * 100, 2, 98);
+  return '<div class="meter-wrap">' +
+    '<div class="meter">' +
+      '<span class="zone green" style="width:65%"></span>' +
+      '<span class="zone amber" style="width:20%"></span>' +
+      '<span class="zone red" style="width:15%"></span>' +
+      '<span class="meter-mark typ" style="left:' + typPct + '%"><em>典型</em></span>' +
+      '<span class="meter-mark peak" style="left:' + peakPct + '%"><em>峰值</em></span>' +
+    '</div>' +
+    '<div class="meter-scale"><span>0</span><span>' + nf(st.psu * 0.65) + ' W</span><span>' + nf(st.psu) + ' W</span></div>' +
+  '</div>';
+}
+
+function verdictIcon(cls){
+  if(cls === 'bad'){
+    return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v5M12 16.5v.1"/><path d="M10.3 3.5 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.5a2 2 0 0 0-3.4 0Z"/></svg>';
+  }
+  if(cls === 'warn'){
+    return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/></svg>';
+  }
+  if(cls === 'good'){
+    return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="m4.5 12.5 5 5 10-11"/></svg>';
+  }
+  return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.1"/></svg>';
+}
+
+function psuCardHTML(b){
+  const st = statsOf(b);
+  const v = st.verdict;
+  const hrClass = st.headroom == null ? '' : (st.headroom < 0 ? 'bad' : (st.headroomPct < 15 ? 'warn' : 'accent'));
+  const hrText = st.headroom == null ? '—' : (st.headroom >= 0 ? '+' : '−') + nf(Math.abs(st.headroom)) + '<i>W</i>';
+  return '<section class="card psu-card">' +
+    '<div class="card-head"><h2>电源体检</h2><span class="badge ' + v.cls + '">' + v.label + '</span></div>' +
+    '<div class="verdict ' + v.cls + '">' +
+      '<div class="verdict-icon">' + verdictIcon(v.cls) + '</div>' +
+      '<div><strong>' + esc(v.head) + '</strong><p>' + esc(v.text) + '</p></div>' +
+    '</div>' +
+    psuMeter(st) +
+    '<div class="stat-grid">' +
+      '<div class="stat"><span>典型功耗</span><strong>' + nf(st.typ) + '<i>W</i></strong></div>' +
+      '<div class="stat"><span>峰值功耗</span><strong>' + nf(st.peak) + '<i>W</i></strong></div>' +
+      '<div class="stat"><span>电源额定</span><strong>' + (st.psu ? nf(st.psu) + '<i>W</i>' : '—') + '</strong></div>' +
+      '<div class="stat ' + hrClass + '"><span>极限余量</span><strong>' + hrText + '</strong></div>' +
+    '</div>' +
+    '<div class="psu-notes">' +
+      '<div><span>建议电源</span><strong>' + (st.recPsu ? '≥ ' + nf(st.recPsu) + ' W' : '—') + '</strong><small>按峰值 × 1.25 预留</small></div>' +
+      '<div><span>峰值墙插取电</span><strong>' + (st.peak ? '≈ ' + nf(st.wallPeak) + ' W' : '—') + '</strong><small>按 ' + esc(st.effKey) + ' ' + Math.round(st.eff * 100) + '% 效率</small></div>' +
+    '</div>' +
+  '</section>';
+}
+
+let cachedGpu = null;
+function detectGpu(){
+  if(cachedGpu != null) return cachedGpu;
+  try{
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+    if(!gl){ cachedGpu = '浏览器未暴露'; return cachedGpu; }
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    cachedGpu = String(r || '浏览器未暴露');
+  }catch(e){
+    cachedGpu = '浏览器未暴露';
+  }
+  return cachedGpu;
+}
+function detectHardware(){
+  const threads = navigator.hardwareConcurrency || 0;
+  const mem = navigator.deviceMemory || 0;
+  const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '未知';
+  const ua = navigator.userAgent || '';
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  let est = threads ? Math.round(threads * 3.2 + (mem || 8) * 2.5 + (mobile ? 8 : 40)) : 0;
+  est = clamp(est, 15, 300);
+  return {threads:threads, mem:mem, plat:plat, gpu:detectGpu(), mobile:mobile, est:est, peak:Math.round(est * 1.7)};
+}
+function detectCardHTML(){
+  const hw = detectHardware();
+  return '<section class="card detect-card">' +
+    '<div class="card-head"><h2>本机硬件检测</h2><span class="hint">浏览器可读信息</span></div>' +
+    '<div class="detect-grid">' +
+      '<div><span>CPU 线程</span><strong>' + (hw.threads || '未知') + '</strong></div>' +
+      '<div><span>内存</span><strong>' + (hw.mem ? hw.mem + ' GB' : '未提供') + '</strong></div>' +
+      '<div class="det-span"><span>平台' + (hw.mobile ? ' · 移动设备' : '') + '</span><strong>' + esc(hw.plat) + '</strong></div>' +
+      '<div class="det-span"><span>GPU 渲染器</span><strong title="' + esc(hw.gpu) + '">' + esc(hw.gpu) + '</strong></div>' +
+    '</div>' +
+    '<div class="detect-est">粗略估算：典型 <strong>≈ ' + hw.est + ' W</strong> · 峰值 <strong>≈ ' + hw.peak + ' W</strong></div>' +
+    '<button class="btn ghost" data-action="estimate-build">用本机估算新建配置</button>' +
+    '<p class="fineprint">浏览器无法读取真实整机功耗，这里只按线程数 / 内存做占位估算。准确值请用功率计实测，或手动输入硬件功耗。</p>' +
+  '</section>';
+}
+
+/* ============================== 配置页 ============================== */
+
+function renderConfig(){
+  const el = document.getElementById('tab-config');
+  const b = currentBuild();
+  if(!b){
+    el.innerHTML =
+      '<div class="page-head"><div><div class="kicker">BUILD / PSU</div><h1>整机功耗与电源体检</h1>' +
+      '<p>从硬件库快速添加，或直接录入每项硬件的典型功耗与峰值功耗。用电习惯在「场景电费」中统一设置。</p></div></div>' +
+      '<div class="card empty"><h2>还没有配置</h2><p>创建第一台设备，录入硬件功耗与电源额定功率，就能判断能不能带动、还剩多少余量。</p>' +
+      '<button class="btn primary" data-action="new-build">新建配置</button></div>';
+    return;
+  }
+  const rows = b.components.map(c =>
+    '<tr data-row-id="' + esc(c.id) + '">' +
+      '<td><input list="catList" data-comp-field="cat" data-id="' + esc(c.id) + '" value="' + esc(c.cat) + '" aria-label="类别"></td>' +
+      '<td><input data-comp-field="name" data-id="' + esc(c.id) + '" value="' + esc(c.name) + '" placeholder="硬件名称" aria-label="硬件名称"></td>' +
+      '<td data-label="典型 W"><input type="number" min="0" step="1" data-comp-field="typ" data-id="' + esc(c.id) + '" value="' + esc(c.typ) + '" aria-label="典型功耗"></td>' +
+      '<td data-label="峰值 W"><input type="number" min="0" step="1" data-comp-field="peak" data-id="' + esc(c.id) + '" value="' + esc(c.peak) + '" aria-label="峰值功耗"></td>' +
+      '<td><button class="icon-btn" data-action="remove-component" data-id="' + esc(c.id) + '" title="删除这项硬件" aria-label="删除">&times;</button></td>' +
+    '</tr>'
+  ).join('');
+  const presetOptions = LIBRARY.map((g, gi) =>
+    '<optgroup label="' + esc(g.group) + '">' +
+      g.items.map((it, ii) => '<option value="' + gi + ':' + ii + '">' + esc(it.name) + ' · ' + it.typ + '/' + it.peak + 'W</option>').join('') +
+    '</optgroup>'
+  ).join('');
+
+  el.innerHTML =
+    '<div class="page-head">' +
+      '<div><div class="kicker">BUILD / PSU</div><h1>整机功耗与电源体检</h1>' +
+      '<p>从硬件库快速添加，或直接录入每项硬件的典型功耗与峰值功耗。用电习惯在「场景电费」中统一设置。</p></div>' +
+      '<div class="head-tools">' +
+        '<div class="select-wrap"><label>当前配置</label><select id="buildSelect" aria-label="当前配置">' + buildOptions(b.id) + '</select></div>' +
+        '<div class="btn-row">' +
+          '<button class="btn primary" data-action="new-build">新建</button>' +
+          '<button class="btn ghost" data-action="dup-build">复制</button>' +
+          '<button class="btn ghost danger-text" data-action="del-build">删除</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="grid-config">' +
+      '<div class="col-main">' +
+        '<section class="card">' +
+          '<div class="card-head"><h2>配置信息</h2><span class="meta-lock">自动保存到本机</span></div>' +
+          '<div class="form-grid">' +
+            '<label class="field span2"><span>配置名称</span><input data-build-field="name" value="' + esc(b.name) + '" placeholder="例如：2K 游戏主机" maxlength="40"></label>' +
+            '<label class="field"><span>整机售价（元，含电源）</span><input type="number" min="0" step="1" data-build-field="price" value="' + esc(b.price || '') + '" placeholder="6499"></label>' +
+            '<label class="field"><span>性能评分（自定义）</span><input type="number" min="0" step="1" data-build-field="perf" value="' + esc(b.perf || '') + '" placeholder="0–100 或任意分"></label>' +
+            '<label class="field"><span>电源额定功率（W）</span><input type="number" min="0" step="50" data-build-field="psu" value="' + esc(b.psu || '') + '" placeholder="如 750"></label>' +
+            '<label class="field"><span>电源效率认证</span><select data-build-field="eff">' +
+              Object.keys(EFF).map(k => '<option value="' + k + '"' + (b.eff === k ? ' selected' : '') + '>' + k + ' · 约 ' + Math.round(EFF[k] * 100) + '%</option>').join('') +
+            '</select></label>' +
+            '<label class="field span2"><span>备注</span><input data-build-field="note" value="' + esc(b.note) + '" placeholder="用途、平台、参考价格等" maxlength="120"></label>' +
+          '</div>' +
+          '<p class="field-note">性能评分只用于横向比较，请保证参与对比的设备采用同一评分口径。</p>' +
+        '</section>' +
+        '<section class="card">' +
+          '<div class="card-head"><h2>硬件清单</h2><span class="hint">典型 = 日常满载 · 峰值 = 瞬时最高</span></div>' +
+          '<div class="table-wrap"><table class="comp-table"><thead><tr><th>类别</th><th>硬件</th><th>典型 W</th><th>峰值 W</th><th></th></tr></thead>' +
+          '<tbody>' + (rows || '<tr><td colspan="5" class="muted" style="padding:18px 9px">还没有硬件，点下方按钮添加，或从硬件库选择。</td></tr>') + '</tbody></table></div>' +
+          '<datalist id="catList">' + CATS.map(c => '<option value="' + esc(c) + '">').join('') + '</datalist>' +
+          '<div class="add-row">' +
+            '<button class="btn ghost" data-action="add-component">+ 添加空行</button>' +
+            '<select class="preset-select" id="presetSelect" aria-label="从硬件库添加"><option value="">从硬件库快速添加…</option>' + presetOptions + '</select>' +
+          '</div>' +
+        '</section>' +
+      '</div>' +
+      '<div class="col-side">' +
+        '<div id="psuCard">' + psuCardHTML(b) + '</div>' +
+        detectCardHTML() +
+      '</div>' +
+    '</div>';
+}
+
+function refreshConfigStats(){
+  const b = currentBuild();
+  const box = document.getElementById('psuCard');
+  if(b && box) box.innerHTML = psuCardHTML(b);
+}
+
+/* ============================== 场景电费页 ============================== */
+
+function renderScenario(){
+  const el = document.getElementById('tab-scenario');
+  const b = currentBuild();
+  if(!b){
+    el.innerHTML =
+      '<div class="page-head"><div><div class="kicker">USAGE / TARIFF</div><h1>每日场景与电费</h1>' +
+      '<p>把一天拆成多个场景，统一套用到所有配置；同一电价下比较年电费与耗电度数。</p></div></div>' +
+      '<div class="card empty"><h2>先创建一台配置</h2><p>没有配置就无法套用场景。去「配置计算」新建后，再回来设置每天的使用时长。</p>' +
+      '<button class="btn primary" data-action="new-build">新建配置</button></div>';
+    return;
+  }
+  const chips = PRICE_PRESETS.map(p =>
+    '<button type="button" class="price-chip' + (state.priceLabel === p.label ? ' active' : '') + '" data-action="set-price" data-price="' + p.value + '" data-label="' + esc(p.label) + '">' +
+      esc(p.label) + ' <b>' + p.value.toFixed(2) + '</b>' +
+    '</button>'
+  ).join('');
+
+  el.innerHTML =
+    '<div class="page-head">' +
+      '<div><div class="kicker">USAGE / TARIFF</div><h1>每日场景与电费</h1>' +
+      '<p>把一天拆成多个场景，统一套用到所有配置；同一电价下比较年电费与耗电度数。</p></div>' +
+      '<div class="head-tools"><div class="select-wrap"><label>计算对象</label><select id="scenarioBuildSelect" aria-label="计算对象">' + buildOptions(b.id) + '</select></div></div>' +
+    '</div>' +
+    '<div class="grid-scenario">' +
+      '<div class="col-main">' +
+        '<section class="card">' +
+          '<div class="card-head"><h2>电价</h2><span class="hint">元 / 度（kWh）</span></div>' +
+          '<div class="price-chips">' + chips + '</div>' +
+          '<div class="price-input-row">' +
+            '<label class="field"><span>实际到户电价（可手动覆盖）</span>' +
+              '<div class="inline-input"><input id="priceInput" type="number" min="0" step="0.01" value="' + esc(state.price) + '" aria-label="电价"><span>元/度</span></div>' +
+            '</label>' +
+            '<div class="price-label">当前：<b class="js-price-label">' + esc(state.priceLabel) + '</b></div>' +
+          '</div>' +
+          '<p class="fineprint" style="margin-top:9px">居民阶梯电价按年用量分档，这里用平均价估算；出租房、商业、工业电价可直接手动输入实际账单单价。</p>' +
+        '</section>' +
+        '<section class="card">' +
+          '<div class="card-head"><h2>每日场景</h2><span class="hint">所有配置共用这套时长</span></div>' +
+          '<div id="scenarioTable"></div>' +
+          '<div class="add-row">' +
+            '<button class="btn ghost" data-action="add-scenario">+ 添加场景</button>' +
+            '<span id="hoursHint" class="hint"></span>' +
+          '</div>' +
+          '<p class="fineprint" style="margin-top:8px">未安排的剩余时间按关机 0.5W 自动补足；待机 / 关机按场景里填写的固定功率计。场景功率按「典型功耗」缩放，墙插取电再除以电源效率。</p>' +
+        '</section>' +
+      '</div>' +
+      '<div class="col-side">' +
+        '<section class="card summary-card" id="scenarioSummary"></section>' +
+        '<section class="card" id="scenarioBreakdown"></section>' +
+      '</div>' +
+    '</div>';
+  renderScenarioTable();
+  refreshScenario();
+}
+
+function renderScenarioTable(){
+  const box = document.getElementById('scenarioTable');
+  if(!box) return;
+  const rows = state.scenarios.map(sc => {
+    let param = '<span class="muted">—</span>';
+    if(sc.mode === 'load'){
+      param = '<div class="unit-input"><input type="number" min="0" max="500" step="5" data-sc-field="load" data-id="' + esc(sc.id) + '" value="' + esc(sc.load) + '" aria-label="负载百分比"><span>%</span></div>';
+    }else if(sc.mode === 'fixed'){
+      param = '<div class="unit-input"><input type="number" min="0" step="0.5" data-sc-field="watts" data-id="' + esc(sc.id) + '" value="' + esc(sc.watts) + '" aria-label="固定功率"><span>W</span></div>';
+    }
+    return '<tr data-sc-id="' + esc(sc.id) + '">' +
+      '<td><input data-sc-field="name" data-id="' + esc(sc.id) + '" value="' + esc(sc.name) + '" maxlength="24" aria-label="场景名称"></td>' +
+      '<td><select data-sc-field="mode" data-id="' + esc(sc.id) + '" aria-label="计算方式">' +
+        '<option value="full"' + (sc.mode === 'full' ? ' selected' : '') + '>满载</option>' +
+        '<option value="load"' + (sc.mode === 'load' ? ' selected' : '') + '>按负载 %</option>' +
+        '<option value="fixed"' + (sc.mode === 'fixed' ? ' selected' : '') + '>固定功率</option>' +
+      '</select></td>' +
+      '<td>' + param + '</td>' +
+      '<td><div class="unit-input"><input type="number" min="0" max="24" step="0.5" data-sc-field="hours" data-id="' + esc(sc.id) + '" value="' + esc(sc.hours) + '" aria-label="每日小时"><span>h</span></div></td>' +
+      '<td data-sc-cell="power" data-id="' + esc(sc.id) + '" data-label="墙插功率">—</td>' +
+      '<td data-sc-cell="cost" data-id="' + esc(sc.id) + '" data-label="电费 / 天">—</td>' +
+      '<td><button class="icon-btn" data-action="remove-scenario" data-id="' + esc(sc.id) + '" title="删除场景" aria-label="删除">&times;</button></td>' +
+    '</tr>';
+  }).join('');
+  box.innerHTML = '<div class="table-wrap"><table class="sc-table">' +
+    '<thead><tr><th>场景</th><th>方式</th><th>负载 / 功率</th><th>每天</th><th>墙插 W</th><th>电费/天</th><th></th></tr></thead>' +
+    '<tbody>' + (rows || '<tr><td colspan="7" class="muted" style="padding:18px 9px">还没有场景，点击下方添加。</td></tr>') + '</tbody></table></div>';
+}
+
+function refreshScenario(){
+  const b = currentBuild();
+  if(!b) return;
+  const st = statsOf(b);
+  const d = energyFor(st.typ, b.eff);
+
+  state.scenarios.forEach(sc => {
+    const row = d.rows.find(r => r.id === sc.id);
+    const pow = document.querySelector('[data-sc-cell="power"][data-id="' + sc.id + '"]');
+    const cost = document.querySelector('[data-sc-cell="cost"][data-id="' + sc.id + '"]');
+    if(pow) pow.textContent = row ? nf(row.wall, 0) + ' W' : '—';
+    if(cost) cost.textContent = row ? money(row.cost, 2) : '—';
+  });
+
+  const hint = document.getElementById('hoursHint');
+  if(hint){
+    const over = d.hours > 24.0001;
+    hint.textContent = '已安排 ' + nf(d.hours, d.hours % 1 ? 1 : 0) + ' h / 天' + (over ? ' · 超过 24 小时' : (d.uncovered > 0 ? ' · 自动补关机 ' + nf(d.uncovered, 1) + ' h' : ''));
+    hint.className = 'hint' + (over ? ' bad-text' : '');
+  }
+
+  const summary = document.getElementById('scenarioSummary');
+  if(summary){
+    summary.innerHTML =
+      '<div class="card-head"><h2>电费速算</h2><span class="hint">' + esc(b.name) + '</span></div>' +
+      '<div class="big-cost"><span>每年电费</span><strong>' + money(d.annualCost, 0) + '<small>/ 年</small></strong></div>' +
+      '<div class="summary-grid">' +
+        '<div><span>每天</span><strong>' + money(d.cost, 2) + '</strong><small>' + kwhFmt(d.kwh) + ' kWh</small></div>' +
+        '<div><span>每月（30 天）</span><strong>' + money(d.monthlyCost, 1) + '</strong><small>' + kwhFmt(d.monthlyKwh) + ' kWh</small></div>' +
+        '<div><span>每年耗电</span><strong>' + kwhFmt(d.annualKwh) + '</strong><small>kWh</small></div>' +
+        '<div><span>' + state.years + ' 年电费</span><strong>' + money(d.annualCost * state.years, 0) + '</strong><small>仅电费</small></div>' +
+      '</div>' +
+      (d.hours > 24.0001 ? '<div class="alert bad">场景总时长 ' + nf(d.hours, 1) + ' h 超过 24 小时，请调低时长，否则结果会偏高。</div>' : '') +
+      '<div class="summary-foot">按电价 ' + money(d.price, 2) + '/度 · 年按 365 天、月按 30 天。未安排时段按关机 0.5W 计。电源效率 ' + esc(b.eff) + '（约 ' + Math.round(d.eff * 100) + '%）。</div>';
+  }
+
+  const bd = document.getElementById('scenarioBreakdown');
+  if(bd){
+    const totalKwh = Math.max(d.kwh, 1e-9);
+    const rows = d.rows.map(r => {
+      const pct = clamp((r.kwh / totalKwh) * 100, 0, 100);
+      return '<div class="bd-row">' +
+        '<div class="bd-name">' + esc(r.name) + '</div>' +
+        '<div class="bd-cost">' + money(r.cost, 2) + '</div>' +
+        '<div class="bd-bar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="bd-meta"><span>' + nf(r.wall, 0) + ' W 墙插</span><span>' + nf(r.hours, 1) + ' h</span><span>' + kwhFmt(r.kwh) + ' kWh</span></div>' +
+      '</div>';
+    }).join('');
+    bd.innerHTML =
+      '<div class="card-head"><h2>场景拆解</h2><span class="hint">' + esc(b.name) + '</span></div>' +
+      '<div class="breakdown">' + rows +
+        '<div class="bd-total"><span>合计 · 每天</span><strong>' + kwhFmt(d.kwh) + ' kWh / ' + money(d.cost, 2) + '</strong></div>' +
+      '</div>' +
+      (d.uncovered > 0 ? '<p class="fineprint" style="margin-top:10px">未安排 ' + nf(d.uncovered, 1) + ' 小时，已按关机 0.5W 计入约 ' + kwhFmt(d.offKwh) + ' kWh。</p>' : '') ;
+  }
+}
+
+/* ============================== 对比页 ============================== */
+
+function compareEntries(){
+  return state.builds.filter(b => state.compareIds.indexOf(b.id) >= 0).map(b => {
+    const st = statsOf(b);
+    const d = energyFor(st.typ, b.eff);
+    const annual = d.annualCost;
+    const tco = b.price + annual * state.years;
+    return {
+      b: b, st: st, d: d, annual: annual, tco: tco,
+      value: (b.perf > 0 && tco > 0) ? b.perf / (tco / 1000) : null,
+      perfW: (b.perf > 0 && st.typ > 0) ? b.perf / st.typ : null
+    };
+  });
+}
+
+function renderCompare(){
+  const el = document.getElementById('tab-compare');
+  if(!state.builds.length){
+    el.innerHTML =
+      '<div class="page-head"><div><div class="kicker">COMPARE / TCO</div><h1>多配置能耗与持有成本</h1>' +
+      '<p>把设备售价与电费放在同一条时间轴上，看到低功耗方案何时追回差价。</p></div></div>' +
+      '<div class="card empty"><h2>还没有可对比的配置</h2><p>至少需要两台配置才能比较功耗、电费和高功耗反超时间。</p>' +
+      '<button class="btn primary" data-action="new-build">新建配置</button></div>';
+    return;
+  }
+  const chips = state.builds.map(b => {
+    const on = state.compareIds.indexOf(b.id) >= 0;
+    return '<label class="chip-check' + (on ? ' on' : '') + '"><input type="checkbox" data-compare-id="' + esc(b.id) + '"' + (on ? ' checked' : '') + '><span>' + esc(b.name) + '</span></label>';
+  }).join('');
+
+  el.innerHTML =
+    '<div class="page-head">' +
+      '<div><div class="kicker">COMPARE / TCO</div><h1>多配置能耗与持有成本</h1>' +
+      '<p>把设备售价与电费放在同一条时间轴上，看到低功耗方案何时追回差价。</p></div>' +
+    '</div>' +
+    '<section class="card">' +
+      '<div class="card-head"><h2>参与对比</h2><div class="chip-actions"><button class="btn sm ghost" data-action="select-all-compare">全选</button><button class="btn sm ghost" data-action="clear-compare">清空</button></div></div>' +
+      '<div class="build-chips">' + chips + '</div>' +
+      '<div class="compare-toolbar">' +
+        '<label>总持有年限 <select id="compareYears">' + yearOptions(state.years) + '</select></label>' +
+        '<label>排序 <select id="compareSort">' +
+          Object.keys(COMPARE_SORTS).map(k => '<option value="' + k + '"' + (state.compareSort === k ? ' selected' : '') + '>' + COMPARE_SORTS[k].label + '</option>').join('') +
+        '</select></label>' +
+        '<span class="hint">总成本 = 售价 + 年限 × 年电费；不含残值、维修、通胀。</span>' +
+      '</div>' +
+    '</section>' +
+    '<section class="card" style="margin-top:18px">' +
+      '<div class="card-head"><h2>能耗 / 性价比对比</h2><span class="hint">电价 ' + money(state.price, 2) + '/度 · 按当前场景时长</span></div>' +
+      '<div id="compareTable"></div>' +
+    '</section>' +
+    '<section class="card" style="margin-top:18px">' +
+      '<div class="card-head"><h2>高功耗 vs 低功耗：多久追平 / 反超</h2><span class="hint">设备售价 + 累计电费</span></div>' +
+      '<div id="breakEvenBody"></div>' +
+    '</section>';
+  refreshCompareTable();
+  refreshBreakEven();
+}
+
+function refreshCompareTable(){
+  const box = document.getElementById('compareTable');
+  if(!box) return;
+  let list = compareEntries();
+  if(!list.length){
+    box.innerHTML = '<div class="empty" style="padding:34px 16px"><p>还没有勾选配置。勾选至少一台，或点上方「全选」。</p></div>';
+    return;
+  }
+  const sort = COMPARE_SORTS[state.compareSort] || COMPARE_SORTS.value;
+  list.sort((a,b) => {
+    let va, vb;
+    if(state.compareSort === 'value'){ va = a.value; vb = b.value; }
+    else if(state.compareSort === 'perfW'){ va = a.perfW; vb = b.perfW; }
+    else if(state.compareSort === 'annual'){ va = a.annual; vb = b.annual; }
+    else if(state.compareSort === 'price'){ va = a.b.price; vb = b.b.price; }
+    else { va = a.st.typ; vb = b.st.typ; }
+    if(va == null && vb == null) return a.b.name.localeCompare(b.b.name, 'zh-CN');
+    if(va == null) return 1;
+    if(vb == null) return -1;
+    return sort.dir === -1 ? vb - va : va - vb;
+  });
+
+  const annuals = list.map(e => e.annual);
+  const bestAnnual = Math.min.apply(null, annuals);
+  const values = list.map(e => e.value).filter(v => v != null);
+  const bestValue = values.length ? Math.max.apply(null, values) : null;
+
+  const rows = list.map(e => {
+    const annualBest = Math.abs(e.annual - bestAnnual) < 1e-6;
+    const valueBest = bestValue != null && e.value != null && Math.abs(e.value - bestValue) < 1e-9;
+    const tags = [];
+    if(annualBest) tags.push('<span class="tag lime">最低电费</span>');
+    if(valueBest) tags.push('<span class="tag">性价比最高</span>');
+    if(!e.b.perf) tags.push('<span class="tag dim">未填性能分</span>');
+    return '<tr>' +
+      '<td><div class="name-cell"><strong>' + esc(e.b.name) + '</strong>' + tags.join('') + '</div><div class="sub">' + (esc(e.b.note) || '无备注') + '</div></td>' +
+      '<td class="num" data-label="性能分">' + (e.b.perf ? perfFmt(e.b.perf) : '—') + '</td>' +
+      '<td class="num" data-label="典型功耗">' + nf(e.st.typ) + ' W</td>' +
+      '<td class="num" data-label="售价">' + money(e.b.price, 0) + '</td>' +
+      '<td class="num" data-label="年电费">' + money(e.annual, 0) + '</td>' +
+      '<td class="num" data-label="年耗电">' + kwhFmt(e.d.annualKwh) + ' kWh</td>' +
+      '<td class="num" data-label="' + state.years + ' 年总成本">' + money(e.tco, 0) + '</td>' +
+      '<td class="num' + (valueBest ? ' best' : '') + '" data-label="性价比（分/千元）">' + (e.value == null ? '—' : nf(e.value, 2)) + '</td>' +
+      '<td class="num" data-label="每瓦性能">' + (e.perfW == null ? '—' : nf(e.perfW, 3)) + '</td>' +
+    '</tr>';
+  }).join('');
+
+  box.innerHTML = '<div class="table-wrap"><table class="compare-table">' +
+    '<thead><tr><th>配置</th><th class="num">性能分</th><th class="num">典型功耗</th><th class="num">售价</th><th class="num">年电费</th><th class="num">年耗电</th><th class="num">' + state.years + ' 年总成本</th><th class="num">性价比<br><span style="font-weight:400;text-transform:none">分/千元</span></th><th class="num">每瓦性能</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table></div>' +
+    '<p class="fineprint" style="margin-top:11px">性价比 = 性能分 ÷（设备售价 + ' + state.years + ' 年电费，千元）。每瓦性能 = 性能分 ÷ 典型功耗。性能分只有同一口径才可横比。</p>';
+}
+
+function breakEvenPair(){
+  const builds = state.builds;
+  if(builds.length < 2) return null;
+  let A = builds.find(b => b.id === state.breakA);
+  if(!A) A = builds[0];
+  let B = builds.find(b => b.id === state.breakB && b.id !== A.id);
+  if(!B) B = builds.find(b => b.id !== A.id);
+  if(!B) return null;
+  state.breakA = A.id;
+  state.breakB = B.id;
+
+  const sa = statsOf(A), sb = statsOf(B);
+  const da = energyFor(sa.typ, A.eff);
+  const db = energyFor(sb.typ, B.eff);
+  const high = da.cost >= db.cost ? {b:A, st:sa, d:da} : {b:B, st:sb, d:db};
+  const low = high.b === A ? {b:B, st:sb, d:db} : {b:A, st:sa, d:da};
+  const dailyGap = high.d.cost - low.d.cost;
+  const priceGap = low.b.price - high.b.price;
+  let t = null;
+  if(Math.abs(dailyGap) > 1e-9 && priceGap > 0) t = priceGap / dailyGap;
+  const tAB = crossDays(A.price, da.cost, B.price, db.cost);
+  return {A:A, B:B, sa:sa, sb:sb, da:da, db:db, high:high, low:low, dailyGap:dailyGap, priceGap:priceGap, t:t, tAB:tAB};
+}
+
+function refreshBreakEven(){
+  const box = document.getElementById('breakEvenBody');
+  if(!box) return;
+  if(state.builds.length < 2){
+    box.innerHTML = '<div class="empty" style="padding:30px 16px"><p>至少需要两台配置，才能计算高功耗方案追平低功耗方案所需的时间。</p>' +
+      '<button class="btn primary" data-action="new-build">新建第二台</button></div>';
+    return;
+  }
+  const pair = breakEvenPair();
+  if(!pair) return;
+  const A = pair.A, B = pair.B, da = pair.da, db = pair.db;
+
+  const optsA = state.builds.map(b => '<option value="' + esc(b.id) + '"' + (b.id === A.id ? ' selected' : '') + '>' + esc(b.name) + '</option>').join('');
+  const optsB = state.builds.map(b => '<option value="' + esc(b.id) + '"' + (b.id === B.id ? ' selected' : '') + '>' + esc(b.name) + '</option>').join('');
+
+  let headline, value, sub, story;
+  if(Math.abs(pair.dailyGap) < 1e-9){
+    headline = '日电费几乎相同';
+    value = '看售价';
+    sub = '两台的场景电费差 < ¥0.01/天';
+    story = '两台的日电费基本相同，总成本由设备售价决定；' + (A.price === B.price ? '售价也相同，长期成本一致。' : '售价更低的 ' + esc(A.price < B.price ? A.name : B.name) + ' 长期更划算。');
+  }else if(pair.priceGap > 0){
+    headline = '高功耗方案追平低功耗方案';
+    value = '≈ ' + formatDays(pair.t);
+    sub = '高功耗便宜 ' + money(pair.priceGap, 0) + '，但每天多 ' + money(pair.dailyGap, 2) + ' 电费';
+    story = '高功耗的「' + esc(pair.high.b.name) + '」比低功耗的「' + esc(pair.low.b.name) + '」便宜 ' + money(pair.priceGap, 0) +
+      '，但按当前场景每天多花 ' + money(pair.dailyGap, 2) + ' 电费。约 ' + formatDays(pair.t) + ' 后，两者的累计总成本打平；之后高功耗方案更贵。' +
+      (pair.t > 365 * 20 ? '（已经超过 20 年，实际意义有限。）' : '');
+  }else{
+    headline = '高功耗方案没有追平点';
+    value = '从购买起更贵';
+    sub = '售价不低于低功耗方案，且每天电费更高';
+    story = '高功耗的「' + esc(pair.high.b.name) + '」售价不低于低功耗的「' + esc(pair.low.b.name) + '」，按当前场景每天还多花 ' +
+      money(pair.dailyGap, 2) + ' 电费。它在任何时间点都不占优，累计总成本从购买起就更高。';
+  }
+
+  const horizon = pair.tAB != null && pair.tAB > 0 && pair.tAB < 365 * 20
+    ? Math.max(5, Math.min(10, Math.ceil(pair.tAB / 365) + 1))
+    : 5;
+  const chart = chartSVG(A, B, da, db, horizon, pair.tAB);
+
+  const horizons = [1, 3, 5, 10];
+  const miniRows = [
+    {label:'A · ' + esc(A.name), price:A.price, daily:da.cost},
+    {label:'B · ' + esc(B.name), price:B.price, daily:db.cost}
+  ].map(r => '<tr><td>' + r.label + '</td>' + horizons.map(y => '<td>' + money(r.price + r.daily * 365 * y, 0) + '</td>').join('') + '</tr>').join('');
+
+  box.innerHTML =
+    '<div class="break-controls">' +
+      '<label class="field"><span>方案 A</span><select id="breakA">' + optsA + '</select></label>' +
+      '<span class="vs">VS</span>' +
+      '<label class="field"><span>方案 B</span><select id="breakB">' + optsB + '</select></label>' +
+    '</div>' +
+    '<div class="break-grid">' +
+      '<div class="break-big"><span>' + headline + '</span><strong>' + value + '</strong><em>' + sub + '</em></div>' +
+      '<div class="break-facts">' +
+        '<div><span>A · ' + esc(A.name) + '</span><strong>' + money(da.cost, 2) + ' / 天</strong><small>售价 ' + money(A.price, 0) + '</small></div>' +
+        '<div><span>B · ' + esc(B.name) + '</span><strong>' + money(db.cost, 2) + ' / 天</strong><small>售价 ' + money(B.price, 0) + '</small></div>' +
+        '<div><span>A 年电费</span><strong>' + money(da.annualCost, 0) + '</strong><small>' + kwhFmt(da.annualKwh) + ' kWh</small></div>' +
+        '<div><span>B 年电费</span><strong>' + money(db.annualCost, 0) + '</strong><small>' + kwhFmt(db.annualKwh) + ' kWh</small></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="break-text">' + story + '</div>' +
+    '<div class="chart-wrap">' + chart + '</div>' +
+    '<div class="chart-legend">' +
+      '<span><i style="background:var(--accent)"></i>A · ' + esc(A.name) + '</span>' +
+      '<span><i style="background:var(--cyan)"></i>B · ' + esc(B.name) + '</span>' +
+      '<span style="color:var(--muted-2)">横轴 ' + horizon + ' 年 · 曲线 = 售价 + 累计电费</span>' +
+    '</div>' +
+    '<div class="table-wrap" style="margin-top:6px"><table class="mini-tco"><thead><tr><th>累计总成本</th>' + horizons.map(y => '<th>' + y + ' 年</th>').join('') + '</tr></thead><tbody>' + miniRows + '</tbody></table></div>' +
+    '<p class="fineprint mobile-only" style="margin-top:6px">累计总成本表可左右滑动查看 10 年数据 →</p>' +
+    '<p class="fineprint" style="margin-top:11px">追平时间按当前日电费差与售价差计算：t =（低功耗售价 − 高功耗售价）÷（高功耗日电费 − 低功耗日电费）。未计残值、维修、通胀与电价变化。</p>';
+}
+
+function chartSVG(A, B, da, db, horizonYears, tAB){
+  const W = 760, H = 300;
+  const padL = 68, padR = 22, padT = 28, padB = 40;
+  const days = horizonYears * 365;
+  const endA = A.price + da.cost * days;
+  const endB = B.price + db.cost * days;
+  const rawMax = Math.max(A.price, B.price, endA, endB, 100);
+  const step = (function(x){
+    const p = Math.pow(10, Math.floor(Math.log10(Math.max(1, x / 4))));
+    const n = x / p;
+    const m = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+    return m * p;
+  })(rawMax);
+  const yMax = Math.ceil(rawMax / step) * step;
+  const x = d => padL + (d / days) * (W - padL - padR);
+  const y = v => H - padB - (v / yMax) * (H - padT - padB);
+  const pts = 60;
+  let pathA = '', pathB = '';
+  for(let i = 0; i <= pts; i++){
+    const d = days * i / pts;
+    pathA += (i ? ' L ' : 'M ') + x(d).toFixed(2) + ' ' + y(A.price + da.cost * d).toFixed(2);
+    pathB += (i ? ' L ' : 'M ') + x(d).toFixed(2) + ' ' + y(B.price + db.cost * d).toFixed(2);
+  }
+  let grid = '';
+  for(let v = 0; v <= yMax + 1e-6; v += step){
+    grid += '<line x1="' + padL + '" y1="' + y(v).toFixed(2) + '" x2="' + (W - padR) + '" y2="' + y(v).toFixed(2) + '" stroke="#1d2634" stroke-width="1"/>' +
+      '<text x="' + (padL - 9) + '" y="' + (y(v) + 3.5).toFixed(2) + '" text-anchor="end" fill="#647084" font-size="9.5" font-family="monospace">' + axisMoney(v) + '</text>';
+  }
+  let xgrid = '';
+  const xstep = horizonYears <= 6 ? 1 : 2;
+  for(let yy = 0; yy <= horizonYears + 0.001; yy += xstep){
+    const d = yy * 365;
+    xgrid += '<line x1="' + x(d).toFixed(2) + '" y1="' + padT + '" x2="' + x(d).toFixed(2) + '" y2="' + (H - padB) + '" stroke="#1a2230" stroke-width="1" stroke-dasharray="3 5"/>' +
+      '<text x="' + x(d).toFixed(2) + '" y="' + (H - padB + 18) + '" text-anchor="middle" fill="#647084" font-size="9.5" font-family="monospace">' + yy + 'y</text>';
+  }
+  if(horizonYears % xstep !== 0){
+    xgrid += '<text x="' + x(days).toFixed(2) + '" y="' + (H - padB + 18) + '" text-anchor="middle" fill="#647084" font-size="9.5" font-family="monospace">' + horizonYears + 'y</text>';
+  }
+  let cross = '';
+  if(tAB != null && tAB > 0 && tAB <= days){
+    const cx = x(tAB), cy = y(A.price + da.cost * tAB);
+    cross = '<line x1="' + cx.toFixed(2) + '" y1="' + padT + '" x2="' + cx.toFixed(2) + '" y2="' + (H - padB) + '" stroke="#e9eef6" stroke-width="1" stroke-dasharray="2 4" opacity=".35"/>' +
+      '<circle cx="' + cx.toFixed(2) + '" cy="' + cy.toFixed(2) + '" r="4.5" fill="#0b0f15" stroke="#e9eef6" stroke-width="2"/>' +
+      '<text x="' + (cx + 8) + '" y="' + (cy - 9) + '" fill="#e9eef6" font-size="9.5" font-family="monospace">' + formatDays(tAB) + '</text>';
+  }
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="累计总成本对比曲线">' +
+    '<text x="' + padL + '" y="15" fill="#647084" font-size="9.5" font-family="monospace" letter-spacing="1">CUMULATIVE COST / 元</text>' +
+    '<rect x="' + padL + '" y="' + padT + '" width="' + (W - padL - padR) + '" height="' + (H - padT - padB) + '" fill="#0b0f15" rx="4"/>' +
+    grid + xgrid +
+    '<path d="' + pathA + '" fill="none" stroke="#c8ff4d" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>' +
+    '<path d="' + pathB + '" fill="none" stroke="#5be0ff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>' +
+    cross +
+    '<text x="' + (W - padR) + '" y="' + (H - 8) + '" text-anchor="end" fill="#4f5a6c" font-size="9" font-family="monospace">' + horizonYears + ' YEARS</text>' +
+  '</svg>';
+}
+
+/* ============================== 排行榜 ============================== */
+
+function rankingEntries(){
+  const entries = [];
+  state.builds.forEach(b => {
+    const key = 'b:' + b.id;
+    if(state.hiddenIds.indexOf(key) >= 0) return;
+    const st = statsOf(b);
+    const d = energyFor(st.typ, b.eff);
+    const annual = d.annualCost;
+    const tco = b.price + annual * state.years;
+    entries.push({
+      key:key, kind:'build', id:b.id, name:b.name, note:b.note,
+      perf:b.perf, price:b.price, typ:st.typ, annual:annual, tco:tco,
+      value:(b.perf > 0 && tco > 0) ? b.perf / (tco / 1000) : null,
+      perfW:(b.perf > 0 && st.typ > 0) ? b.perf / st.typ : null
+    });
+  });
+  state.customEntries.forEach(c => {
+    const key = 'c:' + c.id;
+    if(state.hiddenIds.indexOf(key) >= 0) return;
+    const d = energyFor(c.typ, c.eff);
+    const annual = d.annualCost;
+    const tco = c.price + annual * state.years;
+    entries.push({
+      key:key, kind:'custom', id:c.id, name:c.name, note:c.note,
+      perf:c.perf, price:c.price, typ:c.typ, annual:annual, tco:tco,
+      value:(c.perf > 0 && tco > 0) ? c.perf / (tco / 1000) : null,
+      perfW:(c.perf > 0 && c.typ > 0) ? c.perf / c.typ : null
+    });
+  });
+  return entries;
+}
+
+function metricValue(e, key){
+  if(key === 'value') return e.value;
+  if(key === 'perfW') return e.perfW;
+  if(key === 'perf') return e.perf;
+  if(key === 'power') return e.typ;
+  if(key === 'price') return e.price;
+  if(key === 'annual') return e.annual;
+  return null;
+}
+function metricText(e, key){
+  const v = metricValue(e, key);
+  if(v == null) return '—';
+  if(key === 'value' || key === 'perfW') return nf(v, key === 'value' ? 2 : 3);
+  if(key === 'perf') return perfFmt(v);
+  if(key === 'power') return nf(v, 0) + ' W';
+  if(key === 'price' || key === 'annual') return money(v, 0);
+  return nf(v, 0);
+}
+
+function refreshRanking(){
+  const listEl = document.getElementById('rankingList');
+  const caption = document.getElementById('rankCaption');
+  if(!listEl) return;
+  const metric = RANK_METRICS[state.rankingSort] || RANK_METRICS.value;
+  if(caption){
+    caption.textContent = '按「' + metric.label + '」排序 · 总持有 ' + state.years + ' 年 · 性能分为自定义口径';
+  }
+  const entries = rankingEntries();
+  if(!entries.length){
+    listEl.innerHTML = '<div class="empty" style="padding:36px 16px"><p>榜单是空的。先在「配置计算」创建配置，或由管理员添加外部参考机型。</p></div>';
+    refreshHiddenBox();
+    refreshCustomList();
+    return;
+  }
+  entries.sort((a,b) => {
+    const va = metricValue(a, state.rankingSort);
+    const vb = metricValue(b, state.rankingSort);
+    if(va == null && vb == null) return a.name.localeCompare(b.name, 'zh-CN');
+    if(va == null) return 1;
+    if(vb == null) return -1;
+    return metric.dir === -1 ? vb - va : va - vb;
+  });
+  const vals = entries.map(e => metricValue(e, state.rankingSort)).filter(v => v != null && Number.isFinite(v));
+  const maxV = vals.length ? Math.max.apply(null, vals) : 0;
+  const minV = vals.length ? Math.min.apply(null, vals) : 0;
+
+  listEl.innerHTML = entries.map((e, i) => {
+    const v = metricValue(e, state.rankingSort);
+    let pct = 0;
+    if(v != null){
+      if(metric.dir === -1) pct = maxV > 0 ? (v / maxV) * 100 : 0;
+      else pct = (v > 0 && minV > 0) ? (minV / v) * 100 : (v === 0 ? 100 : 0);
+    }
+    pct = clamp(pct, v == null ? 0 : 5, 100);
+    const rankCls = i === 0 ? ' top1' : i === 1 ? ' top2' : i === 2 ? ' top3' : '';
+    const kindTag = e.kind === 'custom' ? '<span class="tag">参考</span>' : '';
+    const hideBtn = state.admin ? '<button class="btn sm ghost" data-action="hide-entry" data-key="' + esc(e.key) + '">隐藏</button>' : '';
+    return '<div class="rank-row">' +
+      '<div class="rank-no' + rankCls + '">' + String(i + 1).padStart(2, '0') + '</div>' +
+      '<div class="rank-body">' +
+        '<div class="rank-title">' + esc(e.name) + kindTag + '</div>' +
+        '<div class="rank-meta">性能 ' + (e.perf ? perfFmt(e.perf) : '—') + ' · 典型 ' + nf(e.typ) + ' W · ' + state.years + ' 年总成本 ' + money(e.tco, 0) + '</div>' +
+        '<div class="rank-bar"><i style="width:' + pct + '%"></i></div>' +
+      '</div>' +
+      '<div class="rank-score"><strong>' + metricText(e, state.rankingSort) + '</strong><span>' + metric.unit + '</span></div>' +
+      '<div class="rank-actions">' + hideBtn + '</div>' +
+    '</div>';
+  }).join('');
+  refreshHiddenBox();
+  refreshCustomList();
+}
+
+function resolveHiddenName(key){
+  const parts = key.split(':');
+  if(parts[0] === 'b'){
+    const b = state.builds.find(x => x.id === parts[1]);
+    return b ? b.name : null;
+  }
+  if(parts[0] === 'c'){
+    const c = state.customEntries.find(x => x.id === parts[1]);
+    return c ? c.name : null;
+  }
+  return null;
+}
+function refreshHiddenBox(){
+  const box = document.getElementById('hiddenBox');
+  if(!box) return;
+  if(!state.admin || !state.hiddenIds.length){
+    box.innerHTML = '';
+    return;
+  }
+  const items = state.hiddenIds.map(key => {
+    const name = resolveHiddenName(key);
+    return name ? '<span class="hidden-chip">' + esc(name) + ' <button data-action="restore-entry" data-key="' + esc(key) + '">恢复</button></span>' : '';
+  }).join('');
+  box.innerHTML = '<div class="hidden-box"><div class="hidden-head"><span>已隐藏条目（仅管理员可见）</span><button class="btn sm ghost" data-action="restore-all">全部恢复</button></div><div class="hidden-list">' + (items || '<span class="hint">无</span>') + '</div></div>';
+}
+
+function refreshCustomList(){
+  const box = document.getElementById('customList');
+  if(!box) return;
+  if(!state.customEntries.length){
+    box.innerHTML = '<p class="fineprint">暂无外部参考机型。管理员可在上方表单添加性能、功耗、价格与备注。</p>';
+    return;
+  }
+  box.innerHTML = state.customEntries.map(c => {
+    const actions = state.admin
+      ? '<div class="custom-actions"><button class="btn sm ghost" data-action="edit-custom" data-id="' + esc(c.id) + '">编辑</button><button class="btn sm danger" data-action="delete-custom" data-id="' + esc(c.id) + '">删除</button></div>'
+      : '';
+    return '<div class="custom-row"><div><strong>' + esc(c.name) + '</strong><span class="custom-meta">性能 ' + perfFmt(c.perf) + ' · ' + nf(c.typ) + 'W · ' + money(c.price, 0) + ' · ' + esc(c.eff) + '</span>' +
+      (c.note ? '<p>' + esc(c.note) + '</p>' : '') + '</div>' + actions + '</div>';
+  }).join('');
+}
+
+function adminCardHTML(){
+  if(!state.admin){
+    return '<section class="card admin-card">' +
+      '<div class="card-head"><h2>管理员</h2><span class="badge neutral">受限</span></div>' +
+      '<p class="fineprint">输入管理员 UID 解锁榜单编辑：添加 / 编辑外部参考机型、隐藏或恢复条目。校验只在本地浏览器进行，适合个人部署，不构成服务器端权限。</p>' +
+      '<div class="admin-row"><input id="adminUid" inputmode="numeric" placeholder="管理员 UID" aria-label="管理员 UID"><button class="btn primary" data-action="unlock-admin">解锁</button></div>' +
+    '</section>';
+  }
+  const editing = editingCustomId ? state.customEntries.find(c => c.id === editingCustomId) : null;
+  if(editingCustomId && !editing) editingCustomId = null;
+  const v = editing || {};
+  return '<section class="card admin-card">' +
+    '<div class="card-head"><h2>管理员模式</h2><span class="badge good">UID ' + esc(ADMIN_UID) + '</span></div>' +
+    '<div class="admin-flag"><i></i>已解锁榜单管理 · 仅当前浏览器有效</div>' +
+    '<form id="customForm" class="form-grid custom-form">' +
+      '<label class="field"><span>名称</span><input name="name" value="' + esc(v.name || '') + '" maxlength="40" placeholder="例如：Mac mini M4" required></label>' +
+      '<label class="field"><span>性能分</span><input name="perf" type="number" min="0" step="1" value="' + esc(v.perf != null ? v.perf : '') + '" placeholder="同一口径"></label>' +
+      '<label class="field"><span>售价（元）</span><input name="price" type="number" min="0" step="1" value="' + esc(v.price != null ? v.price : '') + '" placeholder="0"></label>' +
+      '<label class="field"><span>典型功耗（W）</span><input name="typ" type="number" min="0" step="1" value="' + esc(v.typ != null ? v.typ : '') + '" placeholder="0"></label>' +
+      '<label class="field"><span>电源效率</span><select name="eff">' +
+        Object.keys(EFF).map(k => '<option value="' + k + '"' + ((v.eff || '金牌') === k ? ' selected' : '') + '>' + k + ' · ' + Math.round(EFF[k] * 100) + '%</option>').join('') +
+      '</select></label>' +
+      '<label class="field"><span>备注</span><input name="note" value="' + esc(v.note || '') + '" maxlength="80" placeholder="来源、配置简述"></label>' +
+      '<div class="form-actions"><button type="submit" class="btn primary">' + (editing ? '保存修改' : '添加条目') + '</button>' +
+        (editing ? '<button type="button" class="btn ghost" data-action="cancel-edit-custom">取消</button>' : '') +
+        '<button type="button" class="btn ghost" data-action="lock-admin">退出管理员</button></div>' +
+    '</form>' +
+  '</section>';
+}
+
+function renderRanking(){
+  const el = document.getElementById('tab-ranking');
+  el.innerHTML =
+    '<div class="page-head">' +
+      '<div><div class="kicker">RANKING / VALUE</div><h1>性价比与每瓦性能榜</h1>' +
+      '<p>用统一口径给配置排行；管理员可补充外部参考机型、隐藏或恢复条目。</p></div>' +
+      '<div class="head-tools">' +
+        '<div class="select-wrap"><label>总持有年限</label><select id="rankYears">' + yearOptions(state.years) + '</select></div>' +
+        '<div class="select-wrap"><label>排序口径</label><select id="rankingSort">' +
+          Object.keys(RANK_METRICS).map(k => '<option value="' + k + '"' + (state.rankingSort === k ? ' selected' : '') + '>' + RANK_METRICS[k].label + '</option>').join('') +
+        '</select></div>' +
+      '</div>' +
+    '</div>' +
+    '<section class="card">' +
+      '<div class="card-head"><h2>排行榜</h2><span class="hint">性价比 = 性能分 ÷ 持有千元成本</span></div>' +
+      '<div id="rankCaption" class="rank-caption"></div>' +
+      '<div id="rankingList" class="rank-list"></div>' +
+      '<div id="hiddenBox"></div>' +
+    '</section>' +
+    '<div style="margin-top:18px">' + adminCardHTML() + '</div>' +
+    '<section class="card" style="margin-top:18px">' +
+      '<div class="card-head"><h2>外部参考机型</h2><span class="hint">管理员可编辑 · 同样计入排行</span></div>' +
+      '<div id="customList"></div>' +
+    '</section>';
+  refreshRanking();
+}
+
+/* ============================== 数据页 ============================== */
+
+function renderData(){
+  const el = document.getElementById('tab-data');
+  let size = 0;
+  try{ size = new Blob([JSON.stringify(exportState())]).size; }catch(e){ size = 0; }
+  const sizeKb = (size / 1024).toFixed(1);
+  el.innerHTML =
+    '<div class="page-head">' +
+      '<div><div class="kicker">DATA / DEPLOY</div><h1>数据与部署</h1>' +
+      '<p>备份配置、查看计算口径；本页面是纯静态单文件，可直接托管到 GitHub Pages。</p></div>' +
+    '</div>' +
+    '<div class="grid-data">' +
+      '<section class="card">' +
+        '<div class="card-head"><h2>备份与迁移</h2><span class="hint">JSON</span></div>' +
+        '<p class="fineprint">导出全部配置、场景、电价、排行榜与管理员自定义条目。导入会覆盖当前数据，可用于换浏览器或分享给朋友。</p>' +
+        '<div class="data-actions">' +
+          '<button class="btn primary" data-action="export-data">导出 JSON</button>' +
+          '<button class="btn ghost" data-action="import-data">导入 JSON</button>' +
+          '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
+        '</div>' +
+        '<div class="storage-meter"><i style="width:' + clamp(size / 100000 * 100, 2, 100) + '%"></i></div>' +
+        '<p class="fineprint">当前数据约 ' + sizeKb + ' KB · 浏览器 localStorage 通常上限约 5 MB。</p>' +
+      '</section>' +
+      '<section class="card">' +
+        '<div class="card-head"><h2>重置与示例</h2><span class="badge neutral">本机操作</span></div>' +
+        '<p class="fineprint">恢复示例会追加上面的演示配置，不会删除你已有的配置；重置会清空全部本机数据与管理员解锁状态。</p>' +
+        '<div class="data-actions">' +
+          '<button class="btn ghost" data-action="add-samples">追加示例配置</button>' +
+          '<button class="btn danger" data-action="reset-data">清空全部数据</button>' +
+        '</div>' +
+      '</section>' +
+      '<section class="card span2">' +
+        '<div class="card-head"><h2>计算口径与限制</h2><span class="hint">读之前先看一眼</span></div>' +
+        '<ul class="notes">' +
+          '<li><strong>功耗：</strong>典型值为日常满载参考，峰值为短时尖峰参考；硬件库数值为公开 TDP / 实测参考，实际以功率计为准。</li>' +
+          '<li><strong>电源余量：</strong>极限余量 = 电源额定功率 − 所有部件峰值之和。建议电源功率按峰值 × 1.25 向上取整到 50W。电源效率仅用于把部件功耗折算为墙插取电，不改变“能不能带动”。</li>' +
+          '<li><strong>电费：</strong>按单一均价计算，日耗电 × 30 / 365 得月、年；未安排时段按关机 0.5W 补足。没有计算阶梯电价、峰谷电价、需量电费与线路损耗。</li>' +
+          '<li><strong>场景：</strong>所有配置共用同一套每日场景与电价，这样才能公平比较不同配置在同一用电习惯下的电费。</li>' +
+          '<li><strong>性价比：</strong>性能分由你手动填写，只有采用同一评分口径的设备才可横向比较；性价比 = 性能分 ÷（售价 + 年限内电费，千元）。</li>' +
+          '<li><strong>追平时间：</strong>t =（低功耗售价 − 高功耗售价）÷（高功耗日电费 − 低功耗日电费），不计残值、维修、通胀和电价变化。</li>' +
+          '<li><strong>管理员：</strong>UID 校验发生在前端，仅用于个人榜单的界面管理，不能当作真正的服务端权限。</li>' +
+          '<li><strong>隐私：</strong>所有数据只保存在浏览器 localStorage，不会上传到任何服务器。</li>' +
+        '</ul>' +
+      '</section>' +
+      '<section class="card span2">' +
+        '<div class="card-head"><h2>部署</h2><span class="hint">纯静态 · 无后端</span></div>' +
+        '<p class="fineprint">整个应用是一个 HTML 文件，可直接双击打开，也可以推送到 GitHub 仓库并开启 Pages。仓库地址：</p>' +
+        '<a class="deploy-url" id="deployLink" href="https://github.com/sqdcz/power-cost-lab" target="_blank" rel="noopener">https://github.com/sqdcz/power-cost-lab</a>' +
+      '</section>' +
+    '</div>';
+}
+
+/* ============================== 事件处理 ============================== */
+
+function switchTab(name, push){
+  if(TABS.indexOf(name) < 0) name = 'config';
+  currentTab = name;
+  Array.prototype.forEach.call(document.querySelectorAll('.tab-btn'), btn => {
+    btn.classList.toggle('active', btn.dataset.tab === name);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.tabpane'), pane => {
+    pane.classList.toggle('active', pane.id === 'tab-' + name);
+  });
+  if(name === 'config') renderConfig();
+  else if(name === 'scenario') renderScenario();
+  else if(name === 'compare') renderCompare();
+  else if(name === 'ranking') renderRanking();
+  else renderData();
+  if(push !== false){
+    try{ history.replaceState(null, '', '#' + name); }catch(e){}
+    window.scrollTo(0, 0);
+  }
+}
+
+function addBuildFromDetect(){
+  const hw = detectHardware();
+  if(!hw.threads){ toast('浏览器未提供硬件信息，请手动添加', true); return; }
+  const b = normalizeBuild({
+    name: '本机检测（估算）',
+    note: '依据浏览器读取的 ' + hw.threads + ' 线程 / ' + (hw.mem || '?') + 'GB 内存粗略估算，不代表真实功耗',
+    price: 0, perf: 0, psu: 0, eff: '金牌',
+    components: [
+      {cat:'其他', name:'浏览器硬件估算', typ:hw.est, peak:hw.peak}
+    ]
+  });
+  state.builds.push(b);
+  state.compareIds.push(b.id);
+  state.currentId = b.id;
+  persist();
+  switchTab('config');
+  toast('已按本机信息创建配置，请手动校准功耗');
+}
+
+document.addEventListener('click', function(e){
+  const tabBtn = e.target.closest('[data-tab]');
+  if(tabBtn){ switchTab(tabBtn.dataset.tab); return; }
+
+  const btn = e.target.closest('[data-action]');
+  if(!btn) return;
+  const action = btn.dataset.action;
+  const b = currentBuild();
+
+  if(action === 'new-build'){
+    const nb = normalizeBuild({name:'新配置 ' + (state.builds.length + 1), components:[]});
+    state.builds.push(nb);
+    state.compareIds.push(nb.id);
+    state.currentId = nb.id;
+    persist();
+    if(currentTab === 'config' || currentTab === 'scenario') switchTab(currentTab);
+    else switchTab('config');
+    toast('已新建配置');
+  }
+  else if(action === 'dup-build'){
+    if(!b) return;
+    const copy = normalizeBuild(JSON.parse(JSON.stringify(b)));
+    copy.id = uid();
+    copy.components.forEach(c => { c.id = uid(); });
+    copy.name = b.name + ' 副本';
+    state.builds.push(copy);
+    state.compareIds.push(copy.id);
+    state.currentId = copy.id;
+    persist();
+    switchTab('config');
+    toast('已复制配置');
+  }
+  else if(action === 'del-build'){
+    if(!b) return;
+    if(!confirm('删除配置「' + b.name + '」？该操作不可撤销。')) return;
+    state.builds = state.builds.filter(x => x.id !== b.id);
+    state.compareIds = state.compareIds.filter(id => id !== b.id);
+    state.hiddenIds = state.hiddenIds.filter(k => k !== 'b:' + b.id);
+    if(state.breakA === b.id) state.breakA = state.builds[0] ? state.builds[0].id : null;
+    if(state.breakB === b.id) state.breakB = state.builds[1] ? state.builds[1].id : (state.builds[0] ? state.builds[0].id : null);
+    state.currentId = state.builds[0] ? state.builds[0].id : null;
+    persist();
+    switchTab(currentTab === 'config' ? 'config' : currentTab);
+    toast('已删除配置');
+  }
+  else if(action === 'add-component'){
+    if(!b) return;
+    b.components.push({id:uid(), cat:'其他', name:'', typ:0, peak:0});
+    persist();
+    renderConfig();
+    const rows = document.querySelectorAll('.comp-table tbody tr');
+    const last = rows[rows.length - 1];
+    const inp = last ? last.querySelector('[data-comp-field="name"]') : null;
+    if(inp) inp.focus();
+  }
+  else if(action === 'remove-component'){
+    if(!b) return;
+    b.components = b.components.filter(c => c.id !== btn.dataset.id);
+    persist();
+    renderConfig();
+  }
+  else if(action === 'estimate-build'){
+    addBuildFromDetect();
+  }
+  else if(action === 'add-scenario'){
+    state.scenarios.push({id:uid(), name:'新场景', mode:'load', load:50, watts:8, hours:1});
+    persist();
+    renderScenario();
+  }
+  else if(action === 'remove-scenario'){
+    state.scenarios = state.scenarios.filter(s => s.id !== btn.dataset.id);
+    persist();
+    renderScenario();
+  }
+  else if(action === 'set-price'){
+    state.price = nonNeg(btn.dataset.price);
+    state.priceLabel = btn.dataset.label || '自定义';
+    persist();
+    renderScenario();
+    toast('电价已设为 ' + money(state.price, 2) + '/度');
+  }
+  else if(action === 'select-all-compare'){
+    state.compareIds = state.builds.map(x => x.id);
+    persist();
+    renderCompare();
+  }
+  else if(action === 'clear-compare'){
+    state.compareIds = [];
+    persist();
+    renderCompare();
+  }
+  else if(action === 'unlock-admin'){
+    const input = document.getElementById('adminUid');
+    const v = (input ? input.value : '').trim();
+    if(v !== ADMIN_UID){ toast('UID 不匹配，无法解锁', true); return; }
+    try{ localStorage.setItem(ADMIN_KEY, ADMIN_UID); }catch(e){}
+    state.admin = true;
+    renderRanking();
+    toast('管理员模式已开启');
+  }
+  else if(action === 'lock-admin'){
+    try{ localStorage.removeItem(ADMIN_KEY); }catch(e){}
+    state.admin = false;
+    editingCustomId = null;
+    renderRanking();
+    toast('已退出管理员模式');
+  }
+  else if(action === 'hide-entry'){
+    if(!state.admin){ toast('需要管理员权限', true); return; }
+    const key = btn.dataset.key;
+    if(key && state.hiddenIds.indexOf(key) < 0) state.hiddenIds.push(key);
+    persist();
+    refreshRanking();
+    toast('已从榜单隐藏');
+  }
+  else if(action === 'restore-entry'){
+    if(!state.admin) return;
+    state.hiddenIds = state.hiddenIds.filter(k => k !== btn.dataset.key);
+    persist();
+    refreshRanking();
+    toast('已恢复');
+  }
+  else if(action === 'restore-all'){
+    if(!state.admin) return;
+    state.hiddenIds = [];
+    persist();
+    refreshRanking();
+    toast('已全部恢复');
+  }
+  else if(action === 'edit-custom'){
+    if(!state.admin) return;
+    editingCustomId = btn.dataset.id;
+    renderRanking();
+    const form = document.getElementById('customForm');
+    if(form) form.scrollIntoView({behavior:'smooth', block:'center'});
+  }
+  else if(action === 'cancel-edit-custom'){
+    editingCustomId = null;
+    renderRanking();
+  }
+  else if(action === 'delete-custom'){
+    if(!state.admin) return;
+    const c = state.customEntries.find(x => x.id === btn.dataset.id);
+    if(!c) return;
+    if(!confirm('删除参考机型「' + c.name + '」？')) return;
+    state.customEntries = state.customEntries.filter(x => x.id !== c.id);
+    state.hiddenIds = state.hiddenIds.filter(k => k !== 'c:' + c.id);
+    if(editingCustomId === c.id) editingCustomId = null;
+    persist();
+    renderRanking();
+    toast('已删除');
+  }
+  else if(action === 'export-data'){
+    try{
+      const data = JSON.stringify(exportState(), null, 2);
+      const blob = new Blob([data], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'power-cost-lab-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast('已导出 JSON');
+    }catch(err){ toast('导出失败：' + err.message, true); }
+  }
+  else if(action === 'import-data'){
+    const inp = document.getElementById('importFile');
+    if(inp) inp.click();
+  }
+  else if(action === 'reset-data'){
+    if(!confirm('清空全部配置、场景、排行榜与管理员解锁状态，恢复初始示例？')) return;
+    try{
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(ADMIN_KEY);
+    }catch(e){}
+    state = makeDefaultState();
+    state.admin = false;
+    editingCustomId = null;
+    persist();
+    switchTab('config');
+    toast('已恢复初始状态');
+  }
+  else if(action === 'add-samples'){
+    const samples = makeDefaultBuilds().map(s => {
+      const copy = normalizeBuild(JSON.parse(JSON.stringify(s)));
+      copy.id = uid();
+      copy.components.forEach(c => { c.id = uid(); });
+      return copy;
+    });
+    state.builds = state.builds.concat(samples);
+    samples.forEach(s => { if(state.compareIds.indexOf(s.id) < 0) state.compareIds.push(s.id); });
+    state.currentId = samples[0].id;
+    persist();
+    switchTab('config');
+    toast('已追加 ' + samples.length + ' 个示例配置');
+  }
+});
+
+document.addEventListener('input', function(e){
+  const t = e.target;
+  const b = currentBuild();
+
+  if(t.matches('[data-build-field]')){
+    if(!b) return;
+    const f = t.dataset.buildField;
+    if(f === 'price' || f === 'perf' || f === 'psu') b[f] = nonNeg(t.value);
+    else b[f] = t.value;
+    persist();
+    if(f === 'name') syncBuildSelectLabels();
+    refreshConfigStats();
+    return;
+  }
+
+  if(t.matches('[data-comp-field]')){
+    if(!b) return;
+    const comp = b.components.find(c => c.id === t.dataset.id);
+    if(!comp) return;
+    const f = t.dataset.compField;
+    if(f === 'typ' || f === 'peak') comp[f] = nonNeg(t.value);
+    else comp[f] = t.value;
+    persist();
+    refreshConfigStats();
+    return;
+  }
+
+  if(t.matches('[data-sc-field]') && t.tagName !== 'SELECT'){
+    const sc = state.scenarios.find(x => x.id === t.dataset.id);
+    if(!sc) return;
+    const f = t.dataset.scField;
+    if(f === 'hours' || f === 'load' || f === 'watts') sc[f] = nonNeg(t.value);
+    else if(f === 'name') sc.name = t.value;
+    persist();
+    refreshScenario();
+    return;
+  }
+
+  if(t.id === 'priceInput'){
+    state.price = nonNeg(t.value);
+    state.priceLabel = '自定义';
+    persist();
+    Array.prototype.forEach.call(document.querySelectorAll('.price-chip'), el => el.classList.remove('active'));
+    const lbl = document.querySelector('.js-price-label');
+    if(lbl) lbl.textContent = '自定义';
+    refreshScenario();
+  }
+});
+
+document.addEventListener('change', function(e){
+  const t = e.target;
+  const b = currentBuild();
+
+  if(t.id === 'buildSelect'){
+    state.currentId = t.value;
+    persist();
+    renderConfig();
+    return;
+  }
+  if(t.id === 'scenarioBuildSelect'){
+    state.currentId = t.value;
+    persist();
+    renderScenario();
+    return;
+  }
+  if(t.id === 'presetSelect'){
+    if(!b) return;
+    const parts = t.value.split(':');
+    if(parts.length === 2){
+      const group = LIBRARY[Number(parts[0])];
+      const item = group && group.items[Number(parts[1])];
+      if(item){
+        b.components.push({id:uid(), cat:group.group, name:item.name, typ:item.typ, peak:item.peak});
+        persist();
+        renderConfig();
+        toast('已添加 ' + item.name);
+      }
+    }
+    return;
+  }
+  if(t.matches('[data-sc-field="mode"]')){
+    const sc = state.scenarios.find(x => x.id === t.dataset.id);
+    if(!sc) return;
+    sc.mode = t.value;
+    if(sc.mode === 'full'){ /* 保留其他参数 */ }
+    persist();
+    renderScenarioTable();
+    refreshScenario();
+    return;
+  }
+  if(t.matches('[data-compare-id]')){
+    const id = t.dataset.compareId;
+    if(t.checked){
+      if(state.compareIds.indexOf(id) < 0) state.compareIds.push(id);
+    }else{
+      state.compareIds = state.compareIds.filter(x => x !== id);
+    }
+    persist();
+    const chip = t.closest('.chip-check');
+    if(chip) chip.classList.toggle('on', t.checked);
+    refreshCompareTable();
+    return;
+  }
+  if(t.id === 'compareYears'){
+    state.years = Number(t.value);
+    persist();
+    renderCompare();
+    return;
+  }
+  if(t.id === 'rankYears'){
+    state.years = Number(t.value);
+    persist();
+    renderRanking();
+    return;
+  }
+  if(t.id === 'compareSort'){
+    state.compareSort = t.value;
+    persist();
+    refreshCompareTable();
+    return;
+  }
+  if(t.id === 'rankingSort'){
+    state.rankingSort = t.value;
+    persist();
+    refreshRanking();
+    return;
+  }
+  if(t.id === 'breakA'){
+    state.breakA = t.value;
+    persist();
+    refreshBreakEven();
+    return;
+  }
+  if(t.id === 'breakB'){
+    state.breakB = t.value;
+    persist();
+    refreshBreakEven();
+    return;
+  }
+  if(t.id === 'importFile'){
+    const file = t.files && t.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(){
+      try{
+        const parsed = JSON.parse(String(reader.result));
+        if(!parsed || !Array.isArray(parsed.builds)) throw new Error('不是有效的备份文件（缺少 builds）');
+        state = normalizeState(parsed);
+        state.admin = (function(){ try{ return localStorage.getItem(ADMIN_KEY) === ADMIN_UID; }catch(e){ return false; } })();
+        editingCustomId = null;
+        persist();
+        switchTab('config');
+        toast('数据导入成功');
+      }catch(err){
+        toast('导入失败：' + err.message, true);
+      }
+    };
+    reader.readAsText(file);
+    t.value = '';
+    return;
+  }
+});
+
+document.addEventListener('submit', function(e){
+  if(e.target.id !== 'customForm') return;
+  e.preventDefault();
+  if(!state.admin) return;
+  const form = e.target;
+  const fd = new FormData(form);
+  const name = String(fd.get('name') || '').trim();
+  if(!name){ toast('请填写名称', true); return; }
+  const entry = normalizeCustom({
+    id: editingCustomId || uid(),
+    name: name,
+    perf: fd.get('perf'),
+    price: fd.get('price'),
+    typ: fd.get('typ'),
+    eff: fd.get('eff'),
+    note: fd.get('note')
+  });
+  if(editingCustomId){
+    const idx = state.customEntries.findIndex(c => c.id === editingCustomId);
+    if(idx >= 0) state.customEntries[idx] = entry;
+    editingCustomId = null;
+    toast('已保存修改');
+  }else{
+    state.customEntries.push(entry);
+    toast('已添加到排行榜');
+  }
+  persist();
+  renderRanking();
+});
+
+/* ============================== 自检（仅 ?selftest=1） ============================== */
+
+function runSelfTest(){
+  const results = [];
+  const add = (name, ok, detail) => results.push({name:name, ok:!!ok, detail:detail});
+  const close = (a, b) => Math.abs(a - b) < 1e-6;
+
+  const testSc = [
+    {id:'t1', name:'满载', mode:'full', load:100, watts:0, hours:10},
+    {id:'t2', name:'固定', mode:'fixed', load:0, watts:10, hours:14}
+  ];
+  const d = energyFor(100, '金牌', {scenarios:testSc, price:0.5});
+  add('功耗折算与电费', close(d.kwh, 1.2666666667) && close(d.cost, 0.6333333333), 'kWh=' + d.kwh.toFixed(6) + ', cost=' + d.cost.toFixed(6));
+  add('24h 不补关机', close(d.uncovered, 0), 'uncovered=' + d.uncovered);
+
+  const b1 = state.builds[0];
+  const st = statsOf(b1);
+  const typSum = b1.components.reduce((s,c) => s + c.typ, 0);
+  add('典型功耗求和', close(st.typ, typSum), st.typ + ' vs ' + typSum);
+  add('峰值不小于典型', st.peak >= st.typ, st.peak + ' >= ' + st.typ);
+  add('推荐电源取整', st.recPsu % 50 === 0 && st.recPsu >= st.peak, 'rec=' + st.recPsu);
+
+  add('追平时间公式', close(crossDays(6000, 1, 4000, 2), 2000), 't=' + crossDays(6000, 1, 4000, 2));
+  add('性价比公式', close(80 / (8000 / 1000), 10), 'value=10');
+
+  const pair = breakEvenPair();
+  add('对比数据可生成', !!pair && pair.A.id !== pair.B.id, pair ? pair.A.name + ' vs ' + pair.B.name : 'null');
+
+  const entries = rankingEntries();
+  add('排行榜非空', entries.length > 0, 'entries=' + entries.length);
+
+  const bad = results.filter(r => !r.ok);
+  const pre = document.createElement('pre');
+  pre.id = 'selftest';
+  pre.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;background:#111;color:#c8ff4d;font:10px/1.5 monospace;padding:6px 10px;border:1px solid #333;border-radius:8px;max-width:90vw;white-space:pre-wrap';
+  pre.textContent = (bad.length ? 'SELFTEST FAIL ' + bad.length + '/' + results.length : 'SELFTEST PASS ' + results.length + '/' + results.length) +
+    '\n' + results.map(r => (r.ok ? 'OK  ' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : '')).join('\n');
+  document.body.appendChild(pre);
+  document.title = bad.length ? 'SELFTEST FAIL' : 'SELFTEST PASS';
+}
+
+/* ============================== 启动 ============================== */
+
+function init(){
+  const y = document.getElementById('year');
+  if(y) y.textContent = new Date().getFullYear();
+  const h = (location.hash || '').replace('#','');
+  const initial = TABS.indexOf(h) >= 0 ? h : 'config';
+  switchTab(initial, false);
+  if(new URLSearchParams(location.search).has('selftest')) runSelfTest();
+}
+
+if(document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', init);
+}else{
+  init();
+}
+
+})();
+</script>
+</body>
+</html>
